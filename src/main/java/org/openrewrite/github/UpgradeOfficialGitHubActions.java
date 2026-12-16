@@ -64,9 +64,9 @@ public class UpgradeOfficialGitHubActions extends ScanningRecipe<UpgradeOfficial
                     if (at > 0) {
                         String action = uses.substring(0, at);
                         String currentRef = uses.substring(at + 1);
-                        String target = acc.getVersions().upgrade(action, currentRef);
+                        String target = acc.versions.upgrade(action, currentRef);
                         if (target != null) {
-                            acc.getTargets().add(new UpgradeTarget(action, currentRef, target));
+                            acc.targets.add(new UpgradeTarget(action, currentRef, target));
                         }
                     }
                 }
@@ -77,11 +77,11 @@ public class UpgradeOfficialGitHubActions extends ScanningRecipe<UpgradeOfficial
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor(Accumulator acc) {
-        if (acc.getTargets().isEmpty()) {
+        if (acc.targets.isEmpty()) {
             return TreeVisitor.noop();
         }
         Map<String, String> replacements = new HashMap<>();
-        for (UpgradeTarget target : acc.getTargets()) {
+        for (UpgradeTarget target : acc.targets) {
             replacements.put(target.getAction() + '@' + target.getCurrentRef(),
                     target.getAction() + '@' + target.getTarget());
         }

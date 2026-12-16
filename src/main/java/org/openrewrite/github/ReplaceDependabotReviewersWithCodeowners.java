@@ -95,11 +95,11 @@ public class ReplaceDependabotReviewersWithCodeowners extends ScanningRecipe<Rep
 
     @Override
     public Collection<SourceFile> generate(Accumulator acc, ExecutionContext ctx) {
-        if (!acc.canMigrate() || acc.getExistingCodeowners() != null) {
+        if (!acc.canMigrate() || acc.existingCodeowners != null) {
             return emptyList();
         }
         String path = codeownersPath == null ? DEFAULT_CODEOWNERS_PATH : codeownersPath;
-        String contents = HEADER + '\n' + String.join("\n", renderLines(acc.getOwnersByPattern())) + '\n';
+        String contents = HEADER + '\n' + String.join("\n", renderLines(acc.ownersByPattern)) + '\n';
         return PlainTextParser.builder().build().parse(contents)
                 .map(created -> (SourceFile) created.withSourcePath(Paths.get(path)))
                 .collect(toList());
@@ -118,12 +118,12 @@ public class ReplaceDependabotReviewersWithCodeowners extends ScanningRecipe<Rep
                 }
                 SourceFile sourceFile = (SourceFile) tree;
                 if (DEPENDABOT_LOCATIONS.contains(normalize(sourceFile.getSourcePath())) && sourceFile instanceof Yaml.Documents) {
-                    String ecosystems = String.join("|", acc.getMigratedEcosystems());
+                    String ecosystems = String.join("|", acc.migratedEcosystems);
                     return new DeleteKey("$.updates[?(@.package-ecosystem =~ '(" + ecosystems + ")')].reviewers", null)
                             .getVisitor().visitNonNull(sourceFile, ctx);
                 }
-                if (sourceFile instanceof PlainText && sourceFile.getSourcePath().equals(acc.getExistingCodeowners())) {
-                    return append((PlainText) sourceFile, acc.getOwnersByPattern());
+                if (sourceFile instanceof PlainText && sourceFile.getSourcePath().equals(acc.existingCodeowners)) {
+                    return append((PlainText) sourceFile, acc.ownersByPattern);
                 }
                 return sourceFile;
             }
@@ -245,13 +245,13 @@ public class ReplaceDependabotReviewersWithCodeowners extends ScanningRecipe<Rep
 
             for (String directory : directories) {
                 for (String pattern : DependabotEcosystemManifests.patternsFor(ecosystem, directory)) {
-                    Set<String> owners = acc.getOwnersByPattern().computeIfAbsent(pattern, p -> new LinkedHashSet<>());
+                    Set<String> owners = acc.ownersByPattern.computeIfAbsent(pattern, p -> new LinkedHashSet<>());
                     for (String reviewer : reviewers) {
                         owners.add(reviewer.startsWith("@") ? reviewer : "@" + reviewer);
                     }
                 }
             }
-            acc.getMigratedEcosystems().add(ecosystem);
+            acc.migratedEcosystems.add(ecosystem);
         }
 
         private static Yaml.@Nullable Block value(Yaml.Mapping mapping, String key) {
