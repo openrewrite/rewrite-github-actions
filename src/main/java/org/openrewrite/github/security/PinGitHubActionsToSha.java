@@ -94,10 +94,9 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
     @Option(displayName = "GitHub API URL",
             description = "The API of the GitHub server to look up actions on, for GitHub Enterprise Server " +
                     "`https://<host>/api/v3`. Defaults to `https://api.github.com`. Another server is asked before the " +
-                    "built-in mapping is used, and repositories it doesn't have, or that the token has no access to, " +
-                    "are looked up on github.com without the token. To pin " +
-                    "actions in private repositories on both, run the recipe once per server, each time with that " +
-                    "server's token.",
+                    "built-in mapping is used, and actions found in neither are not looked up on github.com. To look " +
+                    "up actions on both, run the recipe once per server with that server's token, and set " +
+                    "`includedActions` to the actions it hosts.",
             required = false,
             example = "https://github.example.com/api/v3")
     @Nullable

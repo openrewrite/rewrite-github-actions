@@ -47,7 +47,6 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 class GitHubShaLookup {
     private static final String GITHUB_API_URL = "https://api.github.com";
-    private static final Server ANONYMOUS_GITHUB = new Server(GITHUB_API_URL, null);
 
     private static final Pattern SHA_PATTERN = Pattern.compile("[a-f0-9]{40}");
     private static final Pattern REPOSITORY_PATTERN = Pattern.compile("[\\w-]+/(?!\\.{1,2}$)[\\w.-]+");
@@ -70,9 +69,8 @@ class GitHubShaLookup {
     }
 
     /**
-     * Looks up the reference on the given server, then on github.com without the token if that server doesn't have the
-     * repository, or if github.com itself denies access with the token: some organizations refuse certain kinds of
-     * tokens even on their public repositories.
+     * Looks up the reference on the given server. A repository that another server than github.com doesn't have is not
+     * looked up on github.com: the token may just not have access to it, and an unrelated repository may have its name.
      *
      * @param gitHubSha The SHA the reference is already known to have on github.com. Another server is still asked first,
      *                  as its own copy of a repository may lack that commit.
@@ -90,14 +88,15 @@ class GitHubShaLookup {
             return Result.failed("The GitHub API token contains a line break or another invalid character");
         }
         Result result = resolve(new Reference(server, repository, ref), httpSender);
-        if (!result.tryAnonymousGitHub) {
-            return result;
-        }
-        if (gitHubSha != null) {
+        if (result.repositoryNotFound && gitHubSha != null) {
             return Result.resolved(gitHubSha);
         }
-        Result onGitHub = resolve(new Reference(ANONYMOUS_GITHUB, repository, ref), httpSender);
-        return onGitHub.sha != null ? onGitHub : Result.failed(result.failure + "; " + onGitHub.failure);
+        if (result.accessDenied && GITHUB_API_URL.equals(server.apiUrl) && server.token != null) {
+            // Some organizations refuse certain kinds of tokens even on their public repositories
+            Result withoutToken = resolve(new Reference(new Server(GITHUB_API_URL, null), repository, ref), httpSender);
+            return withoutToken.sha != null ? withoutToken : result;
+        }
+        return result;
     }
 
     static boolean isValidUrl(@Nullable String apiUrl) {
@@ -141,7 +140,6 @@ class GitHubShaLookup {
     private Result request(Reference reference, HttpSender httpSender) {
         Server server = reference.server;
         String host = URI.create(server.apiUrl).getHost();
-        boolean gitHub = GITHUB_API_URL.equals(server.apiUrl);
         boolean retried = false;
         while (true) {
             long retryAfter;
@@ -155,18 +153,18 @@ class GitHubShaLookup {
                 if (response.isSuccessful()) {
                     String sha = new String(response.getBodyAsBytes(), StandardCharsets.UTF_8).trim();
                     return SHA_PATTERN.matcher(sha).matches() ? Result.resolved(sha) :
-                            Result.unresolvable(host + " did not answer with a commit SHA, check the GitHub API URL", false);
+                            Result.unresolvable(host + " did not answer with a commit SHA, check the GitHub API URL");
                 }
                 if (code == 401) {
                     return stop(server, Instant.MAX, server.token == null ?
                             host + " requires a token" : host + " rejected the token");
                 }
                 if (code == 404) {
-                    return Result.unresolvable("Repository not found on " + host + ", or not accessible " +
-                            (server.token == null ? "without a token" : "with this token"), !gitHub);
+                    return Result.repositoryNotFound("Repository not found on " + host + ", or not accessible " +
+                            (server.token == null ? "without a token" : "with this token"));
                 }
                 if (code == 422) {
-                    return Result.unresolvable("No such tag or branch on " + host, false);
+                    return Result.unresolvable("No such tag or branch on " + host);
                 }
                 if (code != 403 && code != 429) {
                     return Result.failed(host + " answered with HTTP " + code);
@@ -180,7 +178,7 @@ class GitHubShaLookup {
                 // Secondary rate limits may only be recognizable by their message
                 if (code == 403 && retryHeader == null &&
                         !new String(response.getBodyAsBytes(), StandardCharsets.UTF_8).contains("rate limit")) {
-                    return Result.unresolvable("Access denied by " + host, gitHub && server.token != null);
+                    return Result.accessDenied("Access denied by " + host);
                 }
                 retryAfter = retryHeader == null ? DEFAULT_RETRY_SECONDS : Math.max(1, retryHeader);
             } catch (RuntimeException e) {
@@ -246,18 +244,28 @@ class GitHubShaLookup {
          */
         boolean definitive;
 
-        boolean tryAnonymousGitHub;
+        boolean repositoryNotFound;
+
+        boolean accessDenied;
 
         static Result resolved(String sha) {
-            return new Result(sha, null, true, false);
+            return new Result(sha, null, true, false, false);
         }
 
         static Result failed(String failure) {
-            return new Result(null, failure, false, false);
+            return new Result(null, failure, false, false, false);
         }
 
-        static Result unresolvable(String failure, boolean tryAnonymousGitHub) {
-            return new Result(null, failure, true, tryAnonymousGitHub);
+        static Result unresolvable(String failure) {
+            return new Result(null, failure, true, false, false);
+        }
+
+        static Result repositoryNotFound(String failure) {
+            return new Result(null, failure, true, true, false);
+        }
+
+        static Result accessDenied(String failure) {
+            return new Result(null, failure, true, false, true);
         }
     }
 

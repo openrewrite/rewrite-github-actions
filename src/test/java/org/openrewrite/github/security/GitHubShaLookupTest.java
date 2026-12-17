@@ -18,6 +18,7 @@ package org.openrewrite.github.security;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.openrewrite.github.security.GitHubShaLookup.Result;
 import org.openrewrite.ipc.http.HttpSender;
@@ -107,16 +108,6 @@ class GitHubShaLookupTest {
     }
 
     @Test
-    void fallsBackToGitHubWithoutTheToken() {
-        answer(404);
-        answer(200, SHA, Map.of());
-        assertThat(resolve("v1", ENTERPRISE + "/", "my-token").getSha()).isEqualTo(SHA);
-        assertThat(requests).containsExactly(
-          ENTERPRISE + "/repos/my-org/my-action/commits/v1 Bearer my-token",
-          "https://api.github.com/repos/my-org/my-action/commits/v1");
-    }
-
-    @Test
     void sendsNoRequestForAKnownShaOnGitHub() {
         assertThat(resolve("v1", SHA, null, "my-token").getSha()).isEqualTo(SHA);
         assertThat(requests).isEmpty();
@@ -142,13 +133,15 @@ class GitHubShaLookupTest {
         assertThat(resolve("v1", SHA, ENTERPRISE, "my-token").getFailure()).isEqualTo("github.example.com answered with HTTP 502");
     }
 
-    @Test
-    void reportsBothServersWhenNeitherHasTheRepository() {
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = "my-token")
+    void doesNotLookOnGitHubForARepositoryMissingFromAnotherServer(@Nullable String token) {
         answer(404);
-        answer(404);
-        assertThat(resolve("v1", ENTERPRISE, "my-token").getFailure()).isEqualTo(
-          "Repository not found on github.example.com, or not accessible with this token; " +
-            "Repository not found on api.github.com, or not accessible without a token");
+        assertThat(resolve("v1", ENTERPRISE + "/", token).getFailure())
+          .startsWith("Repository not found on github.example.com, or not accessible");
+        assertThat(requests).singleElement().asString()
+          .startsWith(ENTERPRISE + "/repos/my-org/my-action/commits/v1");
     }
 
     @Test
