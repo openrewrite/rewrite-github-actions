@@ -201,6 +201,22 @@ class GitHubShaLookupTest {
     }
 
     @Test
+    void leavesTheServerAloneForAnHourWhenItDoesNotSayWhenTheQuotaResets() {
+        answer(403, "", Map.of("X-RateLimit-Remaining", "0"));
+        assertThat(resolve("v1", null, "my-token").getFailure())
+          .isEqualTo("Rate limited by api.github.com until 2026-12-17T16:00:00Z");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {403, 429})
+    void waitsAsLongAsTheServerAsks(int code) {
+        answer(code, "", Map.of("Retry-After", "5", "X-RateLimit-Remaining", "0"));
+        answer(200, SHA, Map.of());
+        assertThat(resolve("v1", null, "my-token").getSha()).isEqualTo(SHA);
+        assertThat(waits).containsExactly(5L);
+    }
+
+    @Test
     void waitsAtMostAMinuteForTheWholeRun() {
         answer(429, "", Map.of("Retry-After", "40"));
         answer(200, SHA, Map.of());

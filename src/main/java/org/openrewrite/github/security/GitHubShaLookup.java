@@ -52,7 +52,6 @@ class GitHubShaLookup {
     private static final Pattern SHA_PATTERN = Pattern.compile("[a-f0-9]{40}");
     private static final Pattern REPOSITORY_PATTERN = Pattern.compile("[\\w-]+/(?!\\.{1,2}$)[\\w.-]+");
     private static final Pattern INVALID_REF_PATTERN = Pattern.compile("\\.\\.|\\s|\\$\\{\\{");
-
     private static final Pattern TOKEN_PATTERN = Pattern.compile("[\\x21-\\x7E]+");
 
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
@@ -178,11 +177,10 @@ class GitHubShaLookup {
                     return rateLimited(server, host, reset == null ?
                             clock.instant().plusSeconds(QUOTA_WINDOW_SECONDS) : Instant.ofEpochSecond(reset));
                 }
-                if (code == 403 && retryHeader == null) {
-                    // Secondary rate limits may only be recognizable by their message
-                    if (!new String(response.getBodyAsBytes(), StandardCharsets.UTF_8).contains("rate limit")) {
-                        return Result.unresolvable("Access denied by " + host, gitHub && server.token != null);
-                    }
+                // Secondary rate limits may only be recognizable by their message
+                if (code == 403 && retryHeader == null &&
+                        !new String(response.getBodyAsBytes(), StandardCharsets.UTF_8).contains("rate limit")) {
+                    return Result.unresolvable("Access denied by " + host, gitHub && server.token != null);
                 }
                 retryAfter = retryHeader == null ? DEFAULT_RETRY_SECONDS : Math.max(1, retryHeader);
             } catch (RuntimeException e) {
