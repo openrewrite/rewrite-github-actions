@@ -341,6 +341,45 @@ class PinGitHubActionsToShaTest implements RewriteTest {
     }
 
     @Test
+    void shouldIgnoreCaseOfOwnersAndRepositories() {
+        rewriteRun(
+          spec -> spec.recipe(new PinGitHubActionsToSha(false, List.of("trusted"), null, "my-token", null)),
+          yaml(
+            """
+              jobs:
+                build:
+                  steps:
+                    - uses: Actions/checkout@v4
+                    - uses: Trusted/some-action@v1
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
+          )
+        );
+        rewriteRun(
+          spec -> spec.recipe(new PinGitHubActionsToSha(false, null,
+            List.of("Codecov/*", "Docker/Login-Action"), null, null)),
+          yaml(
+            """
+              jobs:
+                build:
+                  steps:
+                    - uses: codecov/codecov-action@v4.6.0
+                    - uses: docker/login-action@v3.7.0
+              """,
+            """
+              jobs:
+                build:
+                  steps:
+                    - uses: codecov/codecov-action@b9fd7d16f6d7d1b5d2bec1a2887e65ceed900238 # v4.6.0
+                    - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
+          )
+        );
+        assertThat(requests).isEmpty();
+    }
+
+    @Test
     void tokenIsSecret() {
         var recipe = new PinGitHubActionsToSha(false, null, null, "my-token", null);
         assertThat(recipe.getDescriptor().getOptions())

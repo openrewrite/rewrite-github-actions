@@ -93,10 +93,12 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
 
     @Option(displayName = "GitHub API URL",
             description = "The API of the GitHub server to look up actions on, for GitHub Enterprise Server " +
-                    "`https://<host>/api/v3`. Defaults to `https://api.github.com`. Another server is asked before the " +
-                    "built-in mapping is used, and actions found in neither are not looked up on github.com. To look " +
-                    "up actions on both, run the recipe once per server with that server's token, and set " +
-                    "`includedActions` to the actions it hosts.",
+                    "`https://<host>/api/v3`. Defaults to `https://api.github.com`. Another server is asked first. If it " +
+                    "doesn't find the repository, the built-in mapping is used, and nothing is looked up on github.com. " +
+                    "A server doesn't find a repository the token has no access to either; its own copy may then lack " +
+                    "the commit from the mapping. Nothing is pinned if the server rejects the token or can't be " +
+                    "reached. To look up actions on both, run the recipe once per server with that server's token, and " +
+                    "set `includedActions` to the actions it hosts.",
             required = false,
             example = "https://github.example.com/api/v3")
     @Nullable
@@ -220,7 +222,7 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
 
                         // Determine the org from the action path
                         String org = actionPath.contains("/") ? actionPath.substring(0, actionPath.indexOf('/')) : actionPath;
-                        if (trustedOwners != null && trustedOwners.contains(org)) {
+                        if (trustedOwners != null && containsIgnoreCase(trustedOwners, org)) {
                             // Do not pin SHA for trusted orgs
                             return null;
                         }
@@ -230,7 +232,7 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
                             if (!matchesAllowList(actionPath, allowList)) {
                                 return null;
                             }
-                        } else if (!pinOfficial && OFFICIAL_ORGS.contains(org)) {
+                        } else if (!pinOfficial && containsIgnoreCase(OFFICIAL_ORGS, org)) {
                             // Default mode: skip official actions unless opted in
                             return null;
                         }
@@ -350,6 +352,10 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
         return emptyMap();
     }
 
+    private static boolean containsIgnoreCase(Collection<String> owners, String owner) {
+        return owners.stream().anyMatch(owner::equalsIgnoreCase);
+    }
+
     private static String ownerRepo(String actionPath) {
         int secondSlash = actionPath.indexOf('/', actionPath.indexOf('/') + 1);
         return secondSlash > 0 ? actionPath.substring(0, secondSlash) : actionPath;
@@ -372,20 +378,20 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
             // owner/* — match any repo within the org
             if (p.endsWith("/*")) {
                 String allowedOwner = p.substring(0, p.length() - 2);
-                if (allowedOwner.equals(owner)) {
+                if (allowedOwner.equalsIgnoreCase(owner)) {
                     return true;
                 }
                 continue;
             }
             // owner/repo/subpath — exact match against the full path
             if (p.indexOf('/') != p.lastIndexOf('/')) {
-                if (p.equals(actionPath)) {
+                if (p.equalsIgnoreCase(actionPath)) {
                     return true;
                 }
                 continue;
             }
             // owner/repo — match against owner/repo, ignoring any subpath on the action
-            if (p.equals(ownerRepo)) {
+            if (p.equalsIgnoreCase(ownerRepo)) {
                 return true;
             }
         }
