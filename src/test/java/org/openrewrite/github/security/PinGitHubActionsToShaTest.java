@@ -15,25 +15,54 @@
  */
 package org.openrewrite.github.security;
 
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.openrewrite.DocumentExample;
+import org.openrewrite.ExecutionContext;
+import org.openrewrite.HttpSenderExecutionContextView;
+import org.openrewrite.InMemoryExecutionContext;
+import org.openrewrite.config.OptionDescriptor;
 import org.openrewrite.github.table.UnresolvedActionShas;
+import org.openrewrite.ipc.http.HttpSender;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
+import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.openrewrite.yaml.Assertions.yaml;
 
 class PinGitHubActionsToShaTest implements RewriteTest {
+    private static final String SHA = "0123456789abcdef0123456789abcdef01234567";
+
+    private final List<HttpSender.Request> requests = new ArrayList<>();
+    private final HttpSender gitHub = request -> {
+        requests.add(request);
+        return "https://api.github.com/repos/my-org/private-action/commits/v1".equals(request.getUrl().toString()) &&
+          "Bearer my-token".equals(request.getRequestHeaders().get("Authorization")) ?
+          new HttpSender.Response(200, new ByteArrayInputStream(SHA.getBytes(UTF_8)), () -> {
+          }) :
+          new HttpSender.Response(404, null, () -> {
+          });
+    };
 
     @Override
     public void defaults(RecipeSpec spec) {
-        spec.recipe(new PinGitHubActionsToSha(false, null, null));
+        spec.recipe(new PinGitHubActionsToSha(false, null, null, null, null))
+          .executionContext(withHttpSender(gitHub));
+    }
+
+    private static ExecutionContext withHttpSender(HttpSender httpSender) {
+        return HttpSenderExecutionContextView.view(new InMemoryExecutionContext()).setHttpSender(httpSender);
     }
 
     @DocumentExample
@@ -88,7 +117,7 @@ class PinGitHubActionsToShaTest implements RewriteTest {
     @Test
     void shouldPinOfficialActionsWhenOptedIn() {
         rewriteRun(
-          spec -> spec.recipe(new PinGitHubActionsToSha(true, null, null)),
+          spec -> spec.recipe(new PinGitHubActionsToSha(true, null, null, null, null)),
           yaml(
             """
               name: CI
@@ -137,7 +166,7 @@ class PinGitHubActionsToShaTest implements RewriteTest {
     @Test
     void shouldPinGitHubOrgWhenOptedIn() {
         rewriteRun(
-          spec -> spec.recipe(new PinGitHubActionsToSha(true, null, null)),
+          spec -> spec.recipe(new PinGitHubActionsToSha(true, null, null, null, null)),
           yaml(
             """
               name: Security
@@ -222,10 +251,14 @@ class PinGitHubActionsToShaTest implements RewriteTest {
     }
 
     @Test
-    void shouldReportActionsMissingFromStaticMap() {
+    void shouldReportActionsThatCannotBeResolved() {
         rewriteRun(
           spec -> spec.dataTable(UnresolvedActionShas.Row.class, rows -> assertThat(rows).containsExactly(
-            new UnresolvedActionShas.Row(".github/workflows/ci.yml", "my-org/internal-action", "v1"))),
+            new UnresolvedActionShas.Row(".github/workflows/ci.yml", "my-org/internal-action", "v1",
+              "Repository not found on api.github.com, or not accessible without a token"),
+            new UnresolvedActionShas.Row(".github/workflows/ci.yml",
+              "slsa-framework/slsa-github-generator/.github/workflows/generator_container_slsa3.yml", "v2.1.0",
+              "SLSA generators must be referenced by tag for their provenance to verify"))),
           yaml(
             """
               name: CI
@@ -238,10 +271,141 @@ class PinGitHubActionsToShaTest implements RewriteTest {
                       name: Internal
                     - uses: actions/checkout@v4
                       name: Official
+                provenance:
+                  uses: slsa-framework/slsa-github-generator/.github/workflows/generator_container_slsa3.yml@v2.1.0
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
           )
         );
+    }
+
+    @Test
+    void shouldLookUpActionsMissingFromStaticMap() {
+        rewriteRun(
+          spec -> spec.recipe(new PinGitHubActionsToSha(false, null,
+            List.of("my-org/private-action", "codecov/codecov-action"), "my-token", null)),
+          yaml(
+            """
+              name: CI
+              on: push
+              jobs:
+                build:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: my-org/private-action@v1
+                      name: Private
+                    - uses: my-org/private-action/subpath@v1
+                      name: Private subpath
+                    - uses: codecov/codecov-action@v4.6.0
+                      name: Upload coverage
+              """,
+            """
+              name: CI
+              on: push
+              jobs:
+                build:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: my-org/private-action@%1$s # v1
+                      name: Private
+                    - uses: my-org/private-action/subpath@%1$s # v1
+                      name: Private subpath
+                    - uses: codecov/codecov-action@b9fd7d16f6d7d1b5d2bec1a2887e65ceed900238 # v4.6.0
+                      name: Upload coverage
+              """.formatted(SHA),
+            sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
+          )
+        );
+        assertThat(requests).singleElement().satisfies(request ->
+          assertThat(request.getRequestHeaders()).containsEntry("Accept", "application/vnd.github.sha"));
+    }
+
+    @Test
+    void shouldShareLookupsBetweenRepositories() {
+        var recipe = new PinGitHubActionsToSha(false, null, null, null, null);
+        for (var i = 0; i < 2; i++) {
+            rewriteRun(
+              spec -> spec.recipe(recipe).executionContext(withHttpSender(gitHub)),
+              yaml(
+                """
+                  jobs:
+                    build:
+                      steps:
+                        - uses: my-org/private-action@v1
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+        assertThat(requests).hasSize(1);
+    }
+
+    @Test
+    void shouldIgnoreCaseOfOwnersAndRepositories() {
+        rewriteRun(
+          spec -> spec.recipe(new PinGitHubActionsToSha(false, List.of("trusted"), null, "my-token", null)),
+          yaml(
+            """
+              jobs:
+                build:
+                  steps:
+                    - uses: Actions/checkout@v4
+                    - uses: Trusted/some-action@v1
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
+          )
+        );
+        rewriteRun(
+          spec -> spec.recipe(new PinGitHubActionsToSha(false, null,
+            List.of("Codecov/*", "Docker/Login-Action"), null, null)),
+          yaml(
+            """
+              jobs:
+                build:
+                  steps:
+                    - uses: codecov/codecov-action@v4.6.0
+                    - uses: docker/login-action@v3.7.0
+              """,
+            """
+              jobs:
+                build:
+                  steps:
+                    - uses: codecov/codecov-action@b9fd7d16f6d7d1b5d2bec1a2887e65ceed900238 # v4.6.0
+                    - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
+          )
+        );
+        assertThat(requests).isEmpty();
+    }
+
+    @Test
+    void tokenIsSecret() {
+        var recipe = new PinGitHubActionsToSha(false, null, null, "my-token", null);
+        assertThat(recipe.getDescriptor().getOptions())
+          .filteredOn(OptionDescriptor::isSecret)
+          .extracting(OptionDescriptor::getName)
+          .containsExactly("githubApiToken");
+        assertThat(recipe.getInstanceName()).doesNotContain("my-token");
+        assertThat(recipe.toString()).doesNotContain("my-token");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+      "http://github.example.com/api/v3",
+      "github.example.com",
+      "https://user:password@github.example.com/api/v3",
+      "https://github.example.com/api v3"
+    })
+    void invalidGitHubApiUrl(String url) {
+        assertThat(new PinGitHubActionsToSha(false, null, null, null, url).validate().isInvalid()).isTrue();
+    }
+
+    @NullSource
+    @ParameterizedTest
+    @ValueSource(strings = {"", "https://github.example.com/api/v3", "https://api.example.ghe.com/"})
+    void validGitHubApiUrl(@Nullable String url) {
+        assertThat(new PinGitHubActionsToSha(false, null, null, null, url).validate().isValid()).isTrue();
     }
 
     @Test
@@ -576,7 +740,7 @@ class PinGitHubActionsToShaTest implements RewriteTest {
     @Test
     void shouldOnlyPinAllowListedActions() {
         rewriteRun(
-          spec -> spec.recipe(new PinGitHubActionsToSha(false, null, List.of("codecov/codecov-action", "docker/login-action"))),
+          spec -> spec.recipe(new PinGitHubActionsToSha(false, null, List.of("codecov/codecov-action", "docker/login-action"), null, null)),
           yaml(
             """
               name: CI
@@ -614,7 +778,7 @@ class PinGitHubActionsToShaTest implements RewriteTest {
     @Test
     void shouldSupportOrgWildcardInAllowList() {
         rewriteRun(
-          spec -> spec.recipe(new PinGitHubActionsToSha(false, null, List.of("docker/*"))),
+          spec -> spec.recipe(new PinGitHubActionsToSha(false, null, List.of("docker/*"), null, null)),
           yaml(
             """
               name: CI
@@ -652,7 +816,7 @@ class PinGitHubActionsToShaTest implements RewriteTest {
     @Test
     void allowListMatchesActionWithSubpathByOwnerRepo() {
         rewriteRun(
-          spec -> spec.recipe(new PinGitHubActionsToSha(false, null, List.of("gradle/actions"))),
+          spec -> spec.recipe(new PinGitHubActionsToSha(false, null, List.of("gradle/actions"), null, null)),
           yaml(
             """
               name: CI
@@ -682,7 +846,7 @@ class PinGitHubActionsToShaTest implements RewriteTest {
     @Test
     void allowListWithSubpathPatternIsExact() {
         rewriteRun(
-          spec -> spec.recipe(new PinGitHubActionsToSha(false, null, List.of("gradle/actions/setup-gradle"))),
+          spec -> spec.recipe(new PinGitHubActionsToSha(false, null, List.of("gradle/actions/setup-gradle"), null, null)),
           yaml(
             """
               name: CI
@@ -716,7 +880,7 @@ class PinGitHubActionsToShaTest implements RewriteTest {
     @Test
     void allowListPinsOfficialActionWithoutPinOfficialFlag() {
         rewriteRun(
-          spec -> spec.recipe(new PinGitHubActionsToSha(false, null, List.of("actions/checkout"))),
+          spec -> spec.recipe(new PinGitHubActionsToSha(false, null, List.of("actions/checkout"), null, null)),
           yaml(
             """
               name: CI
@@ -750,7 +914,7 @@ class PinGitHubActionsToShaTest implements RewriteTest {
     @Test
     void emptyAllowListBehavesAsDefault() {
         rewriteRun(
-          spec -> spec.recipe(new PinGitHubActionsToSha(false, null, List.of())),
+          spec -> spec.recipe(new PinGitHubActionsToSha(false, null, List.of(), null, null)),
           yaml(
             """
               name: CI
@@ -780,7 +944,7 @@ class PinGitHubActionsToShaTest implements RewriteTest {
     @Test
     void shouldUseMostSpecificPatchTagInComment() {
         rewriteRun(
-          spec -> spec.recipe(new PinGitHubActionsToSha(true, null, null)),
+          spec -> spec.recipe(new PinGitHubActionsToSha(true, null, null, null, null)),
           yaml(
             """
               name: CI
@@ -810,7 +974,7 @@ class PinGitHubActionsToShaTest implements RewriteTest {
     @Test
     void shouldKeepAlreadySpecificPatchTagInComment() {
         rewriteRun(
-          spec -> spec.recipe(new PinGitHubActionsToSha(true, null, null)),
+          spec -> spec.recipe(new PinGitHubActionsToSha(true, null, null, null, null)),
           yaml(
             """
               name: CI
@@ -899,7 +1063,7 @@ class PinGitHubActionsToShaTest implements RewriteTest {
     @Test
     void shouldMixPinnedAndUnpinnedActions() {
         rewriteRun(
-          spec -> spec.recipe(new PinGitHubActionsToSha(true, null, null)),
+          spec -> spec.recipe(new PinGitHubActionsToSha(true, null, null, null, null)),
           yaml(
             """
               name: Full Pipeline
@@ -944,8 +1108,7 @@ class PinGitHubActionsToShaTest implements RewriteTest {
         final var pinOfficialActions = true;
         rewriteRun(
           spec -> spec.recipe(new PinGitHubActionsToSha(pinOfficialActions,
-            trustedOwners, null
-          )),
+            trustedOwners, null, null, null)),
           yaml(
             //language=yaml
             """
@@ -990,8 +1153,7 @@ class PinGitHubActionsToShaTest implements RewriteTest {
         final var includedActions = List.of("codecov/codecov-action", "docker/login-action");
         rewriteRun(
           spec -> spec.recipe(new PinGitHubActionsToSha(false,
-            trustedOwners, includedActions
-          )),
+            trustedOwners, includedActions, null, null)),
           yaml(
             //language=yaml
             """
@@ -1028,22 +1190,5 @@ class PinGitHubActionsToShaTest implements RewriteTest {
             sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
           )
         );
-    }
-
-    @Test
-    void includedActionsMustBeCoveredByKnownShas() {
-        assertThat(new PinGitHubActionsToSha(false, null,
-          List.of("codecov/codecov-action", "docker/*", "gradle/actions", "gradle/actions/setup-gradle")).validate().isValid())
-          .isTrue();
-
-        var validated = new PinGitHubActionsToSha(false, null,
-          List.of("codecov/codecov-action", "my-org/my-action", "unknown-org/*", "gradle/actions/unknown")).validate();
-        assertThat(validated.isInvalid()).isTrue();
-        assertThat(validated.failures())
-          .singleElement()
-          .satisfies(failure -> {
-              assertThat(failure.getProperty()).isEqualTo("includedActions");
-              assertThat(failure.getMessage()).endsWith("my-org/my-action, unknown-org/*, gradle/actions/unknown");
-          });
     }
 }

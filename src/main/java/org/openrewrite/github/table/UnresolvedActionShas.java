@@ -24,7 +24,7 @@ public class UnresolvedActionShas extends DataTable<UnresolvedActionShas.Row> {
 
     public UnresolvedActionShas(Recipe recipe) {
         super(recipe, "Unresolved action SHAs",
-                "Action references that were eligible for pinning, but not found in the built-in mapping of known action SHAs.");
+                "Action references that were eligible for pinning, but could not be resolved to a commit SHA.");
     }
 
     @Value
@@ -40,5 +40,9 @@ public class UnresolvedActionShas extends DataTable<UnresolvedActionShas.Row> {
         @Column(displayName = "Reference",
                 description = "The tag or branch the action is referenced by.")
         String ref;
+
+        @Column(displayName = "Reason",
+                description = "Why the reference could not be resolved, such as a repository that was not found or a rate limit.")
+        String reason;
     }
 }

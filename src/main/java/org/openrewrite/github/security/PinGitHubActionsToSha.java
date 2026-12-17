@@ -16,12 +16,13 @@
 package org.openrewrite.github.security;
 
 import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.github.IsGitHubActionsFile;
 import org.openrewrite.github.table.UnresolvedActionShas;
-import org.openrewrite.internal.StringUtils;
+import org.openrewrite.ipc.http.HttpSender;
 import org.openrewrite.yaml.YamlIsoVisitor;
 import org.openrewrite.yaml.tree.Yaml;
 
@@ -42,6 +43,7 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
     private static final Pattern SHA_PATTERN = Pattern.compile("^[a-f0-9]{40}$");
     private static final Pattern USES_PATTERN = Pattern.compile("^([^/@]+/[^/@]+(?:/[^@]+)?)@(.+)$");
     private static final Pattern TAG_REF_PATTERN = Pattern.compile("^v?\\d.*");
+    private static final String SLSA_GENERATOR_WORKFLOWS = "slsa-framework/slsa-github-generator/.github/workflows/";
 
     /**
      * Official GitHub-maintained action organizations.
@@ -69,8 +71,6 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
     @Option(displayName = "Included actions",
             description = "Optional allow-list of actions to pin. When provided, only `uses:` references " +
                     "matching one of these patterns are pinned; all other actions are left untouched. " +
-                    "Each pattern must match an action in the built-in mapping of known SHAs; it narrows " +
-                    "which mapped actions are pinned, and cannot add new ones. " +
                     "Patterns may be `owner/repo` (exact match), `owner/*` (any repo in an org), or " +
                     "`owner/repo/subpath` (exact match including a subpath). When omitted or empty, all " +
                     "third-party actions (and optionally official actions, per `pinOfficialActions`) are " +
@@ -80,31 +80,51 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
     @Nullable
     List<String> includedActions;
 
+    @Option(displayName = "GitHub API token",
+            description = "A GitHub personal access token to look up actions that are not in the built-in mapping. " +
+                    "Needed for actions in private repositories. It is only sent to the GitHub API URL, which " +
+                    "defaults to github.com, so a GitHub Enterprise Server token needs that URL set as well. " +
+                    "Without a token, GitHub allows 60 requests per hour for each IP address.",
+            required = false,
+            example = "ghp_exampleTokenNotARealToken",
+            secret = true)
+    @ToString.Exclude
+    @Nullable
+    String githubApiToken;
+
+    @Option(displayName = "GitHub API URL",
+            description = "The API of the GitHub server to look up actions on, for GitHub Enterprise Server " +
+                    "`https://<host>/api/v3`. Defaults to `https://api.github.com`. Another server is asked first. If it " +
+                    "doesn't find the repository, the built-in mapping is used, and nothing is looked up on github.com. " +
+                    "A server doesn't find a repository the token has no access to either; its own copy may then lack " +
+                    "the commit from the mapping. Nothing is pinned if the server rejects the token or can't be " +
+                    "reached. To look up actions on both, run the recipe once per server with that server's token, and " +
+                    "set `includedActions` to the actions it hosts.",
+            required = false,
+            example = "https://github.example.com/api/v3")
+    @Nullable
+    String githubApiUrl;
+
     String displayName = "Pin GitHub Actions to commit SHAs";
 
     String description = "Replaces mutable tag or branch references in GitHub Actions `uses:` declarations with " +
-                "immutable commit SHAs, using a built-in mapping of well-known actions. The recipe makes no " +
-                "network calls; references not found in the mapping are left unchanged and listed in a data " +
-                "table. By default only third-party actions are pinned; set `pinOfficialActions` " +
-                "to include actions from the `actions` and `github` organizations. To pin only a " +
-                "subset of the mapped actions, set `includedActions`.";
+                "immutable commit SHAs. References are looked up in a built-in mapping of well-known actions, then " +
+                "through the GitHub API. Those that can't be resolved are left unchanged and listed in a data " +
+                "table with the reason. By default only third-party actions are pinned; set `pinOfficialActions` " +
+                "to include actions from the `actions` and `github` organizations. To pin only " +
+                "some actions, set `includedActions`.";
 
     Set<String> tags = unmodifiableSet( new HashSet<>( Arrays.asList( "github", "actions", "security", "supply-chain" ) ) );
 
     transient UnresolvedActionShas unresolvedActionShas = new UnresolvedActionShas(this);
 
+    transient GitHubShaLookup gitHubShaLookup = new GitHubShaLookup();
+
     @Override
     public Validated<Object> validate() {
-        Validated<Object> validated = super.validate();
-        if (includedActions != null) {
-            List<String> unmapped = unmappedPatterns(includedActions, loadKnownShas());
-            if (!unmapped.isEmpty()) {
-                validated = validated.and(Validated.invalid("includedActions", unmapped,
-                        "must only list actions covered by the built-in mapping of known SHAs, but found no mapping for: " +
-                                String.join(", ", unmapped)));
-            }
-        }
-        return validated;
+        return super.validate().and(Validated.test("githubApiUrl",
+                "must be an `https` URL without credentials, such as `https://github.example.com/api/v3`",
+                githubApiUrl, url -> GitHubShaLookup.isValidUrl(githubApiUrl)));
     }
 
     @Override
@@ -203,7 +223,7 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
 
                         // Determine the org from the action path
                         String org = actionPath.contains("/") ? actionPath.substring(0, actionPath.indexOf('/')) : actionPath;
-                        if (trustedOwners != null && trustedOwners.contains(org)) {
+                        if (trustedOwners != null && containsIgnoreCase(trustedOwners, org)) {
                             // Do not pin SHA for trusted orgs
                             return null;
                         }
@@ -213,17 +233,19 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
                             if (!matchesAllowList(actionPath, allowList)) {
                                 return null;
                             }
-                        } else if (!pinOfficial && OFFICIAL_ORGS.contains(org)) {
+                        } else if (!pinOfficial && containsIgnoreCase(OFFICIAL_ORGS, org)) {
                             // Default mode: skip official actions unless opted in
                             return null;
                         }
 
-                        String sha = knownShas.get(actionPath + "@" + ref);
+                        GitHubShaLookup.Result result = resolveSha(actionPath, ref, ctx);
+                        String sha = result.getSha();
                         if (sha == null) {
                             unresolvedActionShas.insertRow(ctx, new UnresolvedActionShas.Row(
                                     getCursor().firstEnclosingOrThrow(SourceFile.class).getSourcePath().toString(),
                                     actionPath,
-                                    ref));
+                                    ref,
+                                    result.getFailure()));
                             return null;
                         }
 
@@ -233,6 +255,15 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
                                 e.withValue(originalScalar.withValue(actionPath + "@" + sha)),
                                 resolveDisplayTag(knownShas, actionPath, sha, ref)
                         );
+                    }
+
+                    private GitHubShaLookup.Result resolveSha(String actionPath, String ref, ExecutionContext ctx) {
+                        String knownSha = knownShas.get(actionPath + "@" + ref);
+                        if (knownSha == null && actionPath.startsWith(SLSA_GENERATOR_WORKFLOWS)) {
+                            return GitHubShaLookup.Result.failed("SLSA generators must be referenced by tag for their provenance to verify");
+                        }
+                        HttpSender httpSender = HttpSenderExecutionContextView.view(ctx).getHttpSender();
+                        return gitHubShaLookup.resolve(ownerRepo(actionPath), ref, knownSha, githubApiUrl, githubApiToken, httpSender);
                     }
                 }
         );
@@ -279,7 +310,7 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
      * release it points at (e.g. {@code v4.4.0}). This scans the mapping for tags of the same action
      * resolving to {@code sha} and returns the most-specific one, so a reader sees {@code # v4.4.0}
      * rather than {@code # v4}. Falls back to the user's original ref when no version tag in the map
-     * shares the SHA (e.g. a branch reference such as {@code stable}).
+     * shares the SHA (e.g. resolved through the API, or a branch reference such as {@code stable}).
      */
     static String resolveDisplayTag(Map<String, String> knownShas, String actionPath, String sha, String originalRef) {
         String prefix = actionPath + "@";
@@ -327,30 +358,20 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
         return emptyMap();
     }
 
-    private static List<String> unmappedPatterns(List<String> patterns, Map<String, String> knownShas) {
-        Set<String> mappedActions = new HashSet<>();
-        for (String key : knownShas.keySet()) {
-            mappedActions.add(key.substring(0, key.lastIndexOf('@')));
-        }
-        List<String> unmapped = new ArrayList<>();
-        for (String pattern : patterns) {
-            if (StringUtils.isBlank( pattern )) {
-                continue;
-            }
-            List<String> single = singletonList(pattern);
-            if (mappedActions.stream().noneMatch(action -> matchesAllowList(action, single))) {
-                unmapped.add(pattern);
-            }
-        }
-        return unmapped;
+    private static boolean containsIgnoreCase(Collection<String> owners, String owner) {
+        return owners.stream().anyMatch(owner::equalsIgnoreCase);
+    }
+
+    private static String ownerRepo(String actionPath) {
+        int secondSlash = actionPath.indexOf('/', actionPath.indexOf('/') + 1);
+        return secondSlash > 0 ? actionPath.substring(0, secondSlash) : actionPath;
     }
 
     private static boolean matchesAllowList(String actionPath, List<String> allowList) {
         // actionPath may be "owner/repo" or "owner/repo/subpath".
         int firstSlash = actionPath.indexOf('/');
         String owner = firstSlash > 0 ? actionPath.substring(0, firstSlash) : actionPath;
-        int secondSlash = actionPath.indexOf('/', firstSlash + 1);
-        String ownerRepo = secondSlash > 0 ? actionPath.substring(0, secondSlash) : actionPath;
+        String ownerRepo = ownerRepo(actionPath);
 
         for (String pattern : allowList) {
             if (pattern == null) {
@@ -363,20 +384,20 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
             // owner/* — match any repo within the org
             if (p.endsWith("/*")) {
                 String allowedOwner = p.substring(0, p.length() - 2);
-                if (allowedOwner.equals(owner)) {
+                if (allowedOwner.equalsIgnoreCase(owner)) {
                     return true;
                 }
                 continue;
             }
             // owner/repo/subpath — exact match against the full path
             if (p.indexOf('/') != p.lastIndexOf('/')) {
-                if (p.equals(actionPath)) {
+                if (p.equalsIgnoreCase(actionPath)) {
                     return true;
                 }
                 continue;
             }
             // owner/repo — match against owner/repo, ignoring any subpath on the action
-            if (p.equals(ownerRepo)) {
+            if (p.equalsIgnoreCase(ownerRepo)) {
                 return true;
             }
         }
