@@ -22,6 +22,7 @@ import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.github.IsGitHubActionsFile;
 import org.openrewrite.github.table.UnresolvedActionShas;
+import org.openrewrite.ipc.http.HttpSender;
 import org.openrewrite.yaml.YamlIsoVisitor;
 import org.openrewrite.yaml.tree.Yaml;
 
@@ -237,11 +238,7 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
                             return null;
                         }
 
-                        String knownSha = knownShas.get(actionPath + "@" + ref);
-                        GitHubShaLookup.Result result = knownSha == null && actionPath.startsWith(SLSA_GENERATOR_WORKFLOWS) ?
-                                GitHubShaLookup.Result.failed("SLSA generators must be referenced by tag for their provenance to verify") :
-                                gitHubShaLookup.resolve(ownerRepo(actionPath), ref, knownSha, githubApiUrl, githubApiToken,
-                                        HttpSenderExecutionContextView.view(ctx).getHttpSender());
+                        GitHubShaLookup.Result result = resolveSha(actionPath, ref, ctx);
                         String sha = result.getSha();
                         if (sha == null) {
                             unresolvedActionShas.insertRow(ctx, new UnresolvedActionShas.Row(
@@ -258,6 +255,15 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
                                 e.withValue(originalScalar.withValue(actionPath + "@" + sha)),
                                 resolveDisplayTag(knownShas, actionPath, sha, ref)
                         );
+                    }
+
+                    private GitHubShaLookup.Result resolveSha(String actionPath, String ref, ExecutionContext ctx) {
+                        String knownSha = knownShas.get(actionPath + "@" + ref);
+                        if (knownSha == null && actionPath.startsWith(SLSA_GENERATOR_WORKFLOWS)) {
+                            return GitHubShaLookup.Result.failed("SLSA generators must be referenced by tag for their provenance to verify");
+                        }
+                        HttpSender httpSender = HttpSenderExecutionContextView.view(ctx).getHttpSender();
+                        return gitHubShaLookup.resolve(ownerRepo(actionPath), ref, knownSha, githubApiUrl, githubApiToken, httpSender);
                     }
                 }
         );
