@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github.security;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -118,84 +119,6 @@ class UnpinnedActionsTest implements RewriteTest {
     }
 
     @Test
-    void shouldNotFlagActionPinnedToSHA() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11
-                      name: Checkout code
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagLocalAction() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: ./local-action
-                      name: Run local action
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagSelfRepositoryActions() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: $/actions/my-action
-                    - uses: $/.github/actions/custom
-                call:
-                  uses: $/.github/workflows/reusable.yml
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagDockerAction() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: docker://alpine:latest
-                      name: Run in Docker
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
     void shouldFlagMultipleUnpinnedActions() {
         rewriteRun(
           yaml(
@@ -232,16 +155,98 @@ class UnpinnedActionsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void shouldIgnoreUsesInNonWorkflowFiles() {
-        rewriteRun(
-          yaml(
-            """
-              some_config:
-                uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path("config.yml")
-          )
-        );
+    @Nested
+    class NoChange {
+
+        @Test
+        void shouldNotFlagActionPinnedToSHA() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11
+                          name: Checkout code
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagLocalAction() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: ./local-action
+                          name: Run local action
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagSelfRepositoryActions() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: $/actions/my-action
+                        - uses: $/.github/actions/custom
+                    call:
+                      uses: $/.github/workflows/reusable.yml
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagDockerAction() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: docker://alpine:latest
+                          name: Run in Docker
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldIgnoreUsesInNonWorkflowFiles() {
+            rewriteRun(
+              yaml(
+                """
+                  some_config:
+                    uses: actions/checkout@v4
+                  """,
+                sourceSpecs -> sourceSpecs.path("config.yml")
+              )
+            );
+        }
     }
 }

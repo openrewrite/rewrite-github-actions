@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github.security;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -103,94 +104,6 @@ class HardcodedCredentialsTest implements RewriteTest {
     }
 
     @Test
-    void shouldNotFlagValidSecretUsage() {
-        rewriteRun(
-          yaml(
-            """
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  container:
-                    image: my-registry/image:latest
-                    credentials:
-                      username: ${{ secrets.REGISTRY_USERNAME }}
-                      password: ${{ secrets.REGISTRY_PASSWORD }}
-                  steps:
-                    - run: echo "test"
-              """
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagEnvironmentVariableUsage() {
-        rewriteRun(
-          yaml(
-            """
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  services:
-                    database:
-                      image: postgres:latest
-                      credentials:
-                        username: ${{ env.DB_USER }}
-                        password: ${{ env.DB_PASSWORD }}
-                  steps:
-                    - run: echo "test"
-              """
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagInputUsage() {
-        rewriteRun(
-          yaml(
-            """
-              on:
-                workflow_call:
-                  inputs:
-                    registry_password:
-                      type: string
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  container:
-                    image: my-registry/image:latest
-                    credentials:
-                      username: user
-                      password: ${{ inputs.registry_password }}
-                  steps:
-                    - run: echo "test"
-              """
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagPasswordsOutsideCredentialsContext() {
-        rewriteRun(
-          yaml(
-            """
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  env:
-                    PASSWORD: hardcoded-but-not-in-credentials
-                  steps:
-                    - run: echo "test"
-                      env:
-                        PASSWORD: also-hardcoded-but-not-credentials
-              """
-          )
-        );
-    }
-
-    @Test
     void shouldDetectMultipleHardcodedPasswords() {
         rewriteRun(
           yaml(
@@ -245,5 +158,97 @@ class HardcodedCredentialsTest implements RewriteTest {
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void shouldNotFlagValidSecretUsage() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      container:
+                        image: my-registry/image:latest
+                        credentials:
+                          username: ${{ secrets.REGISTRY_USERNAME }}
+                          password: ${{ secrets.REGISTRY_PASSWORD }}
+                      steps:
+                        - run: echo "test"
+                  """
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagEnvironmentVariableUsage() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      services:
+                        database:
+                          image: postgres:latest
+                          credentials:
+                            username: ${{ env.DB_USER }}
+                            password: ${{ env.DB_PASSWORD }}
+                      steps:
+                        - run: echo "test"
+                  """
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagInputUsage() {
+            rewriteRun(
+              yaml(
+                """
+                  on:
+                    workflow_call:
+                      inputs:
+                        registry_password:
+                          type: string
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      container:
+                        image: my-registry/image:latest
+                        credentials:
+                          username: user
+                          password: ${{ inputs.registry_password }}
+                      steps:
+                        - run: echo "test"
+                  """
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagPasswordsOutsideCredentialsContext() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      env:
+                        PASSWORD: hardcoded-but-not-in-credentials
+                      steps:
+                        - run: echo "test"
+                          env:
+                            PASSWORD: also-hardcoded-but-not-credentials
+                  """
+              )
+            );
+        }
     }
 }

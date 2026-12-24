@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RewriteTest;
@@ -201,56 +202,6 @@ class RemoveRunnerTest implements RewriteTest {
     }
 
     @Test
-    void keepOnlyRunnerOfScalar() {
-        rewriteRun(
-          spec -> spec.recipe(new RemoveRunner("build", "ubuntu-latest")),
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
-    void keepOnlyRunnerOfSequence() {
-        rewriteRun(
-          spec -> spec.recipe(new RemoveRunner("build", "self-hosted")),
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: [self-hosted, self-hosted]
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeOtherJobsOrUnknownRunners() {
-        rewriteRun(
-          spec -> spec.recipe(new RemoveRunner("build", "gpu")),
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: [self-hosted, linux]
-                other:
-                  runs-on: [self-hosted, gpu]
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
     void removeRunnerFromGroupLabels() {
         rewriteRun(
           spec -> spec.recipe(new RemoveRunner("build", "gpu")),
@@ -349,53 +300,107 @@ class RemoveRunnerTest implements RewriteTest {
         );
     }
 
-    @Test
-    void keepSequenceLabelsWithoutGroup() {
-        rewriteRun(
-          spec -> spec.recipe(new RemoveRunner("build", "gpu")),
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on:
-                    labels: [gpu]
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void keepScalarLabelWithoutGroup() {
-        rewriteRun(
-          spec -> spec.recipe(new RemoveRunner("build", "gpu")),
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on:
-                    labels: gpu
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
+        @Test
+        void keepOnlyRunnerOfScalar() {
+            rewriteRun(
+              spec -> spec.recipe(new RemoveRunner("build", "ubuntu-latest")),
+              //language=yaml
+              yaml(
+                """
+                  jobs:
+                    build:
+                      runs-on: ubuntu-latest
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
 
-    @Test
-    void ignoreNonWorkflowFiles() {
-        rewriteRun(
-          spec -> spec.recipe(new RemoveRunner("build", "gpu")),
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: [self-hosted, gpu]
-              """,
-            spec -> spec.path("config/ci.yml")
-          )
-        );
+        @Test
+        void keepOnlyRunnerOfSequence() {
+            rewriteRun(
+              spec -> spec.recipe(new RemoveRunner("build", "self-hosted")),
+              //language=yaml
+              yaml(
+                """
+                  jobs:
+                    build:
+                      runs-on: [self-hosted, self-hosted]
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeOtherJobsOrUnknownRunners() {
+            rewriteRun(
+              spec -> spec.recipe(new RemoveRunner("build", "gpu")),
+              //language=yaml
+              yaml(
+                """
+                  jobs:
+                    build:
+                      runs-on: [self-hosted, linux]
+                    other:
+                      runs-on: [self-hosted, gpu]
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void keepSequenceLabelsWithoutGroup() {
+            rewriteRun(
+              spec -> spec.recipe(new RemoveRunner("build", "gpu")),
+              //language=yaml
+              yaml(
+                """
+                  jobs:
+                    build:
+                      runs-on:
+                        labels: [gpu]
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void keepScalarLabelWithoutGroup() {
+            rewriteRun(
+              spec -> spec.recipe(new RemoveRunner("build", "gpu")),
+              //language=yaml
+              yaml(
+                """
+                  jobs:
+                    build:
+                      runs-on:
+                        labels: gpu
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void ignoreNonWorkflowFiles() {
+            rewriteRun(
+              spec -> spec.recipe(new RemoveRunner("build", "gpu")),
+              //language=yaml
+              yaml(
+                """
+                  jobs:
+                    build:
+                      runs-on: [self-hosted, gpu]
+                  """,
+                spec -> spec.path("config/ci.yml")
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -329,24 +330,6 @@ class ReplaceDependabotReviewersWithCodeownersTest implements RewriteTest {
     }
 
     @Test
-    void unknownEcosystemIsLeftAlone() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: some-future-ecosystem
-                  directory: /
-                  reviewers:
-                    - acme/backend
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          )
-        );
-    }
-
-    @Test
     void unknownEcosystemKeepsItsReviewersWhileOthersMigrate() {
         rewriteRun(
           //language=yaml
@@ -382,24 +365,6 @@ class ReplaceDependabotReviewersWithCodeownersTest implements RewriteTest {
               /pom.xml @acme/backend
               """,
             spec -> spec.path(".github/CODEOWNERS")
-          )
-        );
-    }
-
-    @Test
-    void noReviewersIsNoChange() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: maven
-                  directory: /
-                  schedule:
-                    interval: weekly
-              """,
-            spec -> spec.path(".github/dependabot.yml")
           )
         );
     }
@@ -601,53 +566,6 @@ class ReplaceDependabotReviewersWithCodeownersTest implements RewriteTest {
     }
 
     @Test
-    void keepsReviewersWhenCodeownersCannotBeRead() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: maven
-                  directory: /
-                  reviewers:
-                    - acme/backend
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          ),
-          other(
-            "* @acme/everyone",
-            spec -> spec.path(".github/CODEOWNERS")
-          )
-        );
-    }
-
-    @Test
-    void secondRunIsANoOp() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: maven
-                  directory: /
-                  schedule:
-                    interval: weekly
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          ),
-          text(
-            """
-              # Reviewers migrated from the Dependabot configuration
-              /pom.xml @acme/backend
-              """,
-            spec -> spec.path(".github/CODEOWNERS")
-          )
-        );
-    }
-
-    @Test
     void appendsToDotGithubCodeownersWhenLowerPrecedenceCodeownersCannotBeRead() {
         rewriteRun(
           //language=yaml
@@ -720,21 +638,108 @@ class ReplaceDependabotReviewersWithCodeownersTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doesNotTouchOtherYamlFiles() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: maven
-                  directory: /
-                  reviewers:
-                    - acme/backend
-              """,
-            spec -> spec.path("some/other/dependabot-example.yml")
-          )
-        );
+    @Nested
+    class NoChange {
+
+        @Test
+        void unknownEcosystemIsLeftAlone() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  version: 2
+                  updates:
+                    - package-ecosystem: some-future-ecosystem
+                      directory: /
+                      reviewers:
+                        - acme/backend
+                  """,
+                spec -> spec.path(".github/dependabot.yml")
+              )
+            );
+        }
+
+        @Test
+        void noReviewersIsNoChange() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  version: 2
+                  updates:
+                    - package-ecosystem: maven
+                      directory: /
+                      schedule:
+                        interval: weekly
+                  """,
+                spec -> spec.path(".github/dependabot.yml")
+              )
+            );
+        }
+
+        @Test
+        void keepsReviewersWhenCodeownersCannotBeRead() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  version: 2
+                  updates:
+                    - package-ecosystem: maven
+                      directory: /
+                      reviewers:
+                        - acme/backend
+                  """,
+                spec -> spec.path(".github/dependabot.yml")
+              ),
+              other(
+                "* @acme/everyone",
+                spec -> spec.path(".github/CODEOWNERS")
+              )
+            );
+        }
+
+        @Test
+        void secondRunIsANoOp() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  version: 2
+                  updates:
+                    - package-ecosystem: maven
+                      directory: /
+                      schedule:
+                        interval: weekly
+                  """,
+                spec -> spec.path(".github/dependabot.yml")
+              ),
+              text(
+                """
+                  # Reviewers migrated from the Dependabot configuration
+                  /pom.xml @acme/backend
+                  """,
+                spec -> spec.path(".github/CODEOWNERS")
+              )
+            );
+        }
+
+        @Test
+        void doesNotTouchOtherYamlFiles() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  version: 2
+                  updates:
+                    - package-ecosystem: maven
+                      directory: /
+                      reviewers:
+                        - acme/backend
+                  """,
+                spec -> spec.path("some/other/dependabot-example.yml")
+              )
+            );
+        }
     }
 }

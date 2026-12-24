@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github.security;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -161,106 +162,6 @@ class ForbiddenUsesTest implements RewriteTest {
     }
 
     @Test
-    void shouldNotFlagLocalActions() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: ./local-action
-                      name: Run local action
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagSelfRepositoryActions() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: $/actions/my-action
-                    - uses: $/.github/actions/custom
-                call:
-                  uses: $/.github/workflows/reusable.yml
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagDockerActions() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: docker://alpine:latest
-                      name: Run in Docker
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagSafeActions() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-                      name: Checkout code
-                    - uses: actions/setup-node@v4
-                      name: Setup Node
-                    - uses: github/super-linter@v4
-                      name: Run linter
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldIgnoreUsesInNonWorkflowFiles() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              some_config:
-                uses: actions/checkout@v1
-              """,
-            sourceSpecs -> sourceSpecs.path("config.yml")
-          )
-        );
-    }
-
-    @Test
     void shouldFlagAdditionalDangerousActions() {
         rewriteRun(
           spec -> spec.recipe(new ForbiddenUses(
@@ -376,5 +277,109 @@ class ForbiddenUsesTest implements RewriteTest {
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void shouldNotFlagLocalActions() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: ./local-action
+                          name: Run local action
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagSelfRepositoryActions() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: $/actions/my-action
+                        - uses: $/.github/actions/custom
+                    call:
+                      uses: $/.github/workflows/reusable.yml
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagDockerActions() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: docker://alpine:latest
+                          name: Run in Docker
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagSafeActions() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                          name: Checkout code
+                        - uses: actions/setup-node@v4
+                          name: Setup Node
+                        - uses: github/super-linter@v4
+                          name: Run linter
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldIgnoreUsesInNonWorkflowFiles() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  some_config:
+                    uses: actions/checkout@v1
+                  """,
+                sourceSpecs -> sourceSpecs.path("config.yml")
+              )
+            );
+        }
     }
 }

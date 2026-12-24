@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github.security;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -165,99 +166,103 @@ class ObfuscationTest implements RewriteTest {
         );
     }
 
-    @Test
-    void shouldNotFlagNormalActionReferences() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-                    - uses: actions/setup-node@v3
-                      with:
-                        node-version: 18
-                    - uses: user/action@v1.0.0
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void shouldNotFlagLocalActions() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: ./local-action
-                    - uses: ./.github/actions/custom
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
+        @Test
+        void shouldNotFlagNormalActionReferences() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                        - uses: actions/setup-node@v3
+                          with:
+                            node-version: 18
+                        - uses: user/action@v1.0.0
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
 
-    @Test
-    void shouldNotFlagDockerActions() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: docker://alpine:latest
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
+        @Test
+        void shouldNotFlagLocalActions() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: ./local-action
+                        - uses: ./.github/actions/custom
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
 
-    @Test
-    void shouldNotFlagNormalExpressions() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - run: echo "${{ github.ref }}"
-                    - run: echo "Hello ${{ github.actor }}"
-                    - name: Use secret
-                      run: echo "${{ secrets.TOKEN }}"
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
+        @Test
+        void shouldNotFlagDockerActions() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: docker://alpine:latest
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
 
-    @Test
-    void shouldIgnoreNonWorkflowFiles() {
-        rewriteRun(
-          yaml(
-            """
-              version: '3.8'
-              services:
-                app:
-                  image: nginx/..//apache
-                  command: echo "${{ weird }}"
-              """,
-            sourceSpecs -> sourceSpecs.path("docker-compose.yml")
-          )
-        );
+        @Test
+        void shouldNotFlagNormalExpressions() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - run: echo "${{ github.ref }}"
+                        - run: echo "Hello ${{ github.actor }}"
+                        - name: Use secret
+                          run: echo "${{ secrets.TOKEN }}"
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldIgnoreNonWorkflowFiles() {
+            rewriteRun(
+              yaml(
+                """
+                  version: '3.8'
+                  services:
+                    app:
+                      image: nginx/..//apache
+                      command: echo "${{ weird }}"
+                  """,
+                sourceSpecs -> sourceSpecs.path("docker-compose.yml")
+              )
+            );
+        }
     }
 }

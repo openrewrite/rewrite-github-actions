@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github.security;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -117,79 +118,83 @@ class RefVersionMismatchTest implements RewriteTest {
         );
     }
 
-    @Test
-    void shouldNotFlagActionsWithoutVersionComments() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608
-                    - name: Setup Node
-                      uses: actions/setup-node@b39b52d1213e96004bfcb1c61a8a6fa8ab84f3e8
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void shouldNotFlagActionsWithTagVersions() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    # This is fine - tag version with comment
-                    - uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
+        @Test
+        void shouldNotFlagActionsWithoutVersionComments() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608
+                        - name: Setup Node
+                          uses: actions/setup-node@b39b52d1213e96004bfcb1c61a8a6fa8ab84f3e8
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
 
-    @Test
-    void shouldNotFlagNonRepositoryActions() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    # Local action
-                    - uses: ./local-action
-                    # Docker action
-                    - uses: docker://alpine:latest
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
+        @Test
+        void shouldNotFlagActionsWithTagVersions() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        # This is fine - tag version with comment
+                        - uses: actions/checkout@v4
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
 
-    @Test
-    void shouldIgnoreNonWorkflowFiles() {
-        rewriteRun(
-          yaml(
-            """
-              version: '3.8'
-              services:
-                app:
-                  # tag=v1.0.0
-                  image: myapp@sha256:abc123
-              """,
-            sourceSpecs -> sourceSpecs.path("docker-compose.yml")
-          )
-        );
+        @Test
+        void shouldNotFlagNonRepositoryActions() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        # Local action
+                        - uses: ./local-action
+                        # Docker action
+                        - uses: docker://alpine:latest
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldIgnoreNonWorkflowFiles() {
+            rewriteRun(
+              yaml(
+                """
+                  version: '3.8'
+                  services:
+                    app:
+                      # tag=v1.0.0
+                      image: myapp@sha256:abc123
+                  """,
+                sourceSpecs -> sourceSpecs.path("docker-compose.yml")
+              )
+            );
+        }
     }
 }

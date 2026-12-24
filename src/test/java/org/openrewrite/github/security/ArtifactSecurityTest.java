@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github.security;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -65,30 +66,6 @@ class ArtifactSecurityTest implements RewriteTest {
                           ~/.ssh/
                           ~/.gitconfig
                           ~/.aws/
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/build.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagSecureCheckout() {
-        rewriteRun(
-          yaml(
-            """
-              name: Build and Upload
-              on: push
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-                      with:
-                        persist-credentials: false
-                    - uses: actions/upload-artifact@v3
-                      with:
-                        name: build-output
-                        path: dist/
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/build.yml")
           )
@@ -168,31 +145,6 @@ class ArtifactSecurityTest implements RewriteTest {
     }
 
     @Test
-    void shouldNotFlagSafePaths() {
-        rewriteRun(
-          yaml(
-            """
-              name: Upload Safe Artifacts
-              on: push
-              jobs:
-                upload:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/upload-artifact@v3
-                      with:
-                        name: build-output
-                        path: |
-                          dist/
-                          target/release/
-                          build/
-                          public/
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/build.yml")
-          )
-        );
-    }
-
-    @Test
     void shouldFlagExplicitCredentialPersistence() {
         rewriteRun(
           yaml(
@@ -231,39 +183,92 @@ class ArtifactSecurityTest implements RewriteTest {
         );
     }
 
-    @Test
-    void shouldNotFlagWithoutArtifactUpload() {
-        rewriteRun(
-          yaml(
-            """
-              name: No Upload
-              on: push
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-                    - run: echo "Building..."
-                    - run: npm test
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/build.yml")
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void shouldIgnoreNonWorkflowFiles() {
-        rewriteRun(
-          yaml(
-            """
-              version: '3.8'
-              services:
-                app:
-                  volumes:
-                    - ~/.ssh:/root/.ssh
-              """,
-            sourceSpecs -> sourceSpecs.path("docker-compose.yml")
-          )
-        );
+        @Test
+        void shouldNotFlagSecureCheckout() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Build and Upload
+                  on: push
+                  jobs:
+                    build:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                          with:
+                            persist-credentials: false
+                        - uses: actions/upload-artifact@v3
+                          with:
+                            name: build-output
+                            path: dist/
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/build.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagSafePaths() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Upload Safe Artifacts
+                  on: push
+                  jobs:
+                    upload:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/upload-artifact@v3
+                          with:
+                            name: build-output
+                            path: |
+                              dist/
+                              target/release/
+                              build/
+                              public/
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/build.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagWithoutArtifactUpload() {
+            rewriteRun(
+              yaml(
+                """
+                  name: No Upload
+                  on: push
+                  jobs:
+                    build:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                        - run: echo "Building..."
+                        - run: npm test
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/build.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldIgnoreNonWorkflowFiles() {
+            rewriteRun(
+              yaml(
+                """
+                  version: '3.8'
+                  services:
+                    app:
+                      volumes:
+                        - ~/.ssh:/root/.ssh
+                  """,
+                sourceSpecs -> sourceSpecs.path("docker-compose.yml")
+              )
+            );
+        }
     }
 }

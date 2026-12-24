@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github.security;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -117,66 +118,70 @@ class SelfHostedRunnerTest implements RewriteTest {
         );
     }
 
-    @Test
-    void shouldNotFlagGitHubHostedRunners() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-                test-windows:
-                  runs-on: windows-latest
-                  steps:
-                    - uses: actions/checkout@v4
-                test-macos:
-                  runs-on: macos-latest
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void shouldNotFlagRunsOnWithMatrixButNoSelfHosted() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ${{ matrix.os }}
-                  strategy:
-                    matrix:
-                      os: [ubuntu-latest, windows-latest, macos-latest]
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
+        @Test
+        void shouldNotFlagGitHubHostedRunners() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                    test-windows:
+                      runs-on: windows-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                    test-macos:
+                      runs-on: macos-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
 
-    @Test
-    void shouldIgnoreNonWorkflowFiles() {
-        rewriteRun(
-          yaml(
-            """
-              version: '3.8'
-              services:
-                test:
-                  image: self-hosted
-                  command: npm test
-              """,
-            sourceSpecs -> sourceSpecs.path("docker-compose.yml")
-          )
-        );
+        @Test
+        void shouldNotFlagRunsOnWithMatrixButNoSelfHosted() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ${{ matrix.os }}
+                      strategy:
+                        matrix:
+                          os: [ubuntu-latest, windows-latest, macos-latest]
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldIgnoreNonWorkflowFiles() {
+            rewriteRun(
+              yaml(
+                """
+                  version: '3.8'
+                  services:
+                    test:
+                      image: self-hosted
+                      command: npm test
+                  """,
+                sourceSpecs -> sourceSpecs.path("docker-compose.yml")
+              )
+            );
+        }
     }
 }
