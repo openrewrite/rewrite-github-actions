@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -134,73 +135,6 @@ class SetupPythonUpgradePythonVersionTest implements RewriteTest {
                     - uses: actions/setup-python@v5
                       with:
                         python-version: 3.14
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
-    void skipPythonVersionFile() {
-        rewriteRun(
-          yaml(
-            """
-              name: CI
-              on:
-                pull_request:
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version-file: .python-version
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
-    void skipWhenPythonVersionFileAndPythonVersionAreBothPresent() {
-        rewriteRun(
-          yaml(
-            """
-              name: CI
-              on:
-                pull_request:
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: '3.10'
-                        python-version-file: .python-version
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
-    void preserveAlreadyCurrentAndNewerVersions() {
-        rewriteRun(
-          yaml(
-            """
-              name: CI
-              on:
-                pull_request:
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: '3.14'
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: '3.15'
               """,
             spec -> spec.path(".github/workflows/ci.yml")
           )
@@ -342,51 +276,6 @@ class SetupPythonUpgradePythonVersionTest implements RewriteTest {
                     - uses: actions/setup-python@v5
                       with:
                         python-version: '3.14'
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
-    void preserveNonOlderRangesAndDynamicValues() {
-        rewriteRun(
-          yaml(
-            """
-              name: CI
-              on:
-                pull_request:
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: '>=3.10 <3.15'
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: '>=4 || <3.14'
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: '>3.14 <3.15'
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: '>=3.15 <4'
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: '3.15.x'
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: '~3.15'
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: ${{ matrix.python-version }}
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: pypy3.10
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: graalpy-24.0
               """,
             spec -> spec.path(".github/workflows/ci.yml")
           )
@@ -538,135 +427,251 @@ class SetupPythonUpgradePythonVersionTest implements RewriteTest {
         );
     }
 
-    @Test
-    void preserveUnaffectedMatrixAxes() {
-        rewriteRun(
-          yaml(
-            """
-              name: CI
-              on:
-                pull_request:
-              jobs:
-                current:
-                  runs-on: ubuntu-latest
-                  strategy:
-                    matrix:
-                      python: ['3.12', '3.14']
-                  steps:
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: ${{ matrix.python }}
-                newer:
-                  runs-on: ubuntu-latest
-                  strategy:
-                    matrix:
-                      python: ['3.12', '3.15']
-                  steps:
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: ${{ matrix.python }}
-                range:
-                  runs-on: ubuntu-latest
-                  strategy:
-                    matrix:
-                      python: ['3.10', '3.x']
-                  steps:
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: ${{ matrix.python }}
-                included:
-                  runs-on: ubuntu-latest
-                  strategy:
-                    matrix:
-                      python: ['3.12']
-                      include:
-                        - python: '3.14'
-                          experimental: true
-                  steps:
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: ${{ matrix.python }}
-                versionFile:
-                  runs-on: ubuntu-latest
-                  strategy:
-                    matrix:
-                      python: ['3.12']
-                  steps:
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: ${{ matrix.python }}
-                        python-version-file: .python-version
-                unreferenced:
-                  runs-on: ubuntu-latest
-                  strategy:
-                    matrix:
-                      python: ['3.10']
-                  steps:
-                    - run: echo ${{ matrix.python }}
-                dynamic:
-                  runs-on: ubuntu-latest
-                  strategy:
-                    matrix:
-                      python: ${{ fromJSON(inputs.versions) }}
-                  steps:
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: ${{ matrix.python }}
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void ignoreOtherActionsAndNonWorkflowFiles() {
-        rewriteRun(
-          yaml(
-            """
-              name: CI
-              on:
-                pull_request:
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: example/setup-python@v5
-                      with:
-                        python-version: '3.10'
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          ),
-          yaml(
-            """
-              jobs:
-                test:
-                  steps:
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: '3.10'
-              """,
-            spec -> spec.path("config.yml")
-          )
-        );
-    }
+        @Test
+        void skipPythonVersionFile() {
+            rewriteRun(
+              yaml(
+                """
+                  name: CI
+                  on:
+                    pull_request:
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version-file: .python-version
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
 
-    @Test
-    void ignoreWorkflowWithoutSetupPython() {
-        rewriteRun(
-          yaml(
-            """
-              name: CI
-              on:
-                pull_request:
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-                    - run: python -m pytest
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
+        @Test
+        void skipWhenPythonVersionFileAndPythonVersionAreBothPresent() {
+            rewriteRun(
+              yaml(
+                """
+                  name: CI
+                  on:
+                    pull_request:
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: '3.10'
+                            python-version-file: .python-version
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void preserveAlreadyCurrentAndNewerVersions() {
+            rewriteRun(
+              yaml(
+                """
+                  name: CI
+                  on:
+                    pull_request:
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: '3.14'
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: '3.15'
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void preserveNonOlderRangesAndDynamicValues() {
+            rewriteRun(
+              yaml(
+                """
+                  name: CI
+                  on:
+                    pull_request:
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: '>=3.10 <3.15'
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: '>=4 || <3.14'
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: '>3.14 <3.15'
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: '>=3.15 <4'
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: '3.15.x'
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: '~3.15'
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: ${{ matrix.python-version }}
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: pypy3.10
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: graalpy-24.0
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void preserveUnaffectedMatrixAxes() {
+            rewriteRun(
+              yaml(
+                """
+                  name: CI
+                  on:
+                    pull_request:
+                  jobs:
+                    current:
+                      runs-on: ubuntu-latest
+                      strategy:
+                        matrix:
+                          python: ['3.12', '3.14']
+                      steps:
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: ${{ matrix.python }}
+                    newer:
+                      runs-on: ubuntu-latest
+                      strategy:
+                        matrix:
+                          python: ['3.12', '3.15']
+                      steps:
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: ${{ matrix.python }}
+                    range:
+                      runs-on: ubuntu-latest
+                      strategy:
+                        matrix:
+                          python: ['3.10', '3.x']
+                      steps:
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: ${{ matrix.python }}
+                    included:
+                      runs-on: ubuntu-latest
+                      strategy:
+                        matrix:
+                          python: ['3.12']
+                          include:
+                            - python: '3.14'
+                              experimental: true
+                      steps:
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: ${{ matrix.python }}
+                    versionFile:
+                      runs-on: ubuntu-latest
+                      strategy:
+                        matrix:
+                          python: ['3.12']
+                      steps:
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: ${{ matrix.python }}
+                            python-version-file: .python-version
+                    unreferenced:
+                      runs-on: ubuntu-latest
+                      strategy:
+                        matrix:
+                          python: ['3.10']
+                      steps:
+                        - run: echo ${{ matrix.python }}
+                    dynamic:
+                      runs-on: ubuntu-latest
+                      strategy:
+                        matrix:
+                          python: ${{ fromJSON(inputs.versions) }}
+                      steps:
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: ${{ matrix.python }}
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void ignoreOtherActionsAndNonWorkflowFiles() {
+            rewriteRun(
+              yaml(
+                """
+                  name: CI
+                  on:
+                    pull_request:
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: example/setup-python@v5
+                          with:
+                            python-version: '3.10'
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              ),
+              yaml(
+                """
+                  jobs:
+                    test:
+                      steps:
+                        - uses: actions/setup-python@v5
+                          with:
+                            python-version: '3.10'
+                  """,
+                spec -> spec.path("config.yml")
+              )
+            );
+        }
+
+        @Test
+        void ignoreWorkflowWithoutSetupPython() {
+            rewriteRun(
+              yaml(
+                """
+                  name: CI
+                  on:
+                    pull_request:
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                        - run: python -m pytest
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
     }
 }

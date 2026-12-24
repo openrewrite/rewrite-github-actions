@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -65,48 +66,52 @@ class AddMergeGroupTriggerTest implements RewriteTest {
         );
     }
 
-    @Test
-    void leavesWorkflowWithoutPullRequestTriggerUnchanged() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on:
-                push:
-                  branches:
-                    - main
-              """,
-            source -> source.path(".github/workflows/ci.yml")
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void leavesExistingMergeGroupTriggerUnchanged() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on:
-                pull_request:
-                merge_group:
-              """,
-            source -> source.path(".github/workflows/ci.yaml")
-          )
-        );
-    }
+        @Test
+        void leavesWorkflowWithoutPullRequestTriggerUnchanged() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  on:
+                    push:
+                      branches:
+                        - main
+                  """,
+                source -> source.path(".github/workflows/ci.yml")
+              )
+            );
+        }
 
-    @Test
-    void leavesNonWorkflowFileUnchanged() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on:
-                pull_request:
-              """,
-            source -> source.path("workflow.yml")
-          )
-        );
+        @Test
+        void leavesExistingMergeGroupTriggerUnchanged() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  on:
+                    pull_request:
+                    merge_group:
+                  """,
+                source -> source.path(".github/workflows/ci.yaml")
+              )
+            );
+        }
+
+        @Test
+        void leavesNonWorkflowFileUnchanged() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  on:
+                    pull_request:
+                  """,
+                source -> source.path("workflow.yml")
+              )
+            );
+        }
     }
 }

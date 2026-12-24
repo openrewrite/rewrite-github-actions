@@ -16,6 +16,7 @@
 package org.openrewrite.github.security;
 
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
@@ -96,25 +97,6 @@ class PinGitHubActionsToShaTest implements RewriteTest {
     }
 
     @Test
-    void shouldNotPinOfficialActionsByDefault() {
-        rewriteRun(
-          yaml(
-            """
-              name: CI
-              on: push
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4.3.1
-                      name: Checkout
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
     void shouldPinOfficialActionsWhenOptedIn() {
         rewriteRun(
           spec -> spec.recipe(new PinGitHubActionsToSha(true, null, null, null, null)),
@@ -145,25 +127,6 @@ class PinGitHubActionsToShaTest implements RewriteTest {
     }
 
     @Test
-    void shouldNotPinGitHubOrgByDefault() {
-        rewriteRun(
-          yaml(
-            """
-              name: Security
-              on: push
-              jobs:
-                scan:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: github/codeql-action/init@v3.36.2
-                      name: Init CodeQL
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/security.yml")
-          )
-        );
-    }
-
-    @Test
     void shouldPinGitHubOrgWhenOptedIn() {
         rewriteRun(
           spec -> spec.recipe(new PinGitHubActionsToSha(true, null, null, null, null)),
@@ -189,63 +152,6 @@ class PinGitHubActionsToShaTest implements RewriteTest {
                       name: Init CodeQL
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/security.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotModifyAlreadyPinnedAction() {
-        rewriteRun(
-          yaml(
-            """
-              name: CI
-              on: push
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: codecov/codecov-action@b9fd7d16f6d7d1b5d2bec1a2887e65ceed900238
-                      name: Upload coverage
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldSkipLocalActions() {
-        rewriteRun(
-          yaml(
-            """
-              name: CI
-              on: push
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: ./local-action
-                      name: Run local
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldSkipDockerReferences() {
-        rewriteRun(
-          yaml(
-            """
-              name: CI
-              on: push
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: docker://alpine:latest
-                      name: Run in Docker
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
           )
         );
     }
@@ -441,19 +347,6 @@ class PinGitHubActionsToShaTest implements RewriteTest {
                       name: Build image
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldIgnoreNonWorkflowFiles() {
-        rewriteRun(
-          yaml(
-            """
-              config:
-                uses: codecov/codecov-action@v4.6.0
-              """,
-            sourceSpecs -> sourceSpecs.path("config.yml")
           )
         );
     }
@@ -1190,5 +1083,117 @@ class PinGitHubActionsToShaTest implements RewriteTest {
             sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void shouldNotPinOfficialActionsByDefault() {
+            rewriteRun(
+              yaml(
+                """
+                  name: CI
+                  on: push
+                  jobs:
+                    build:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4.3.1
+                          name: Checkout
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotPinGitHubOrgByDefault() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Security
+                  on: push
+                  jobs:
+                    scan:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: github/codeql-action/init@v3.36.2
+                          name: Init CodeQL
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/security.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotModifyAlreadyPinnedAction() {
+            rewriteRun(
+              yaml(
+                """
+                  name: CI
+                  on: push
+                  jobs:
+                    build:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: codecov/codecov-action@b9fd7d16f6d7d1b5d2bec1a2887e65ceed900238
+                          name: Upload coverage
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldSkipLocalActions() {
+            rewriteRun(
+              yaml(
+                """
+                  name: CI
+                  on: push
+                  jobs:
+                    build:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: ./local-action
+                          name: Run local
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldSkipDockerReferences() {
+            rewriteRun(
+              yaml(
+                """
+                  name: CI
+                  on: push
+                  jobs:
+                    build:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: docker://alpine:latest
+                          name: Run in Docker
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldIgnoreNonWorkflowFiles() {
+            rewriteRun(
+              yaml(
+                """
+                  config:
+                    uses: codecov/codecov-action@v4.6.0
+                  """,
+                sourceSpecs -> sourceSpecs.path("config.yml")
+              )
+            );
+        }
     }
 }

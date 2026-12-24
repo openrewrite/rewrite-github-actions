@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github.security;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -164,83 +165,6 @@ class SecretsInheritTest implements RewriteTest {
     }
 
     @Test
-    void shouldNotFlagExplicitSecrets() {
-        rewriteRun(
-          yaml(
-            """
-              on: push
-              jobs:
-                call-workflow:
-                  uses: ./.github/workflows/reusable.yml
-                  secrets:
-                    API_TOKEN: ${{ secrets.API_TOKEN }}
-                    DATABASE_URL: ${{ secrets.DATABASE_URL }}
-                  with:
-                    environment: production
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagSecretsInRegularJobs() {
-        rewriteRun(
-          yaml(
-            """
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-                    - name: Run tests
-                      run: npm test
-                      env:
-                        API_TOKEN: ${{ secrets.API_TOKEN }}
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagWorkflowsWithoutSecrets() {
-        rewriteRun(
-          yaml(
-            """
-              on: push
-              jobs:
-                call-workflow:
-                  uses: ./.github/workflows/reusable.yml
-                  with:
-                    environment: production
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagNonInheritSecrets() {
-        rewriteRun(
-          yaml(
-            """
-              on: push
-              jobs:
-                call-workflow:
-                  uses: ./.github/workflows/reusable.yml
-                  secrets:
-                    specific-secret: ${{ secrets.SPECIFIC_SECRET }}
-                  with:
-                    environment: production
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
     void shouldHandleExternalReusableWorkflows() {
         rewriteRun(
           yaml(
@@ -294,5 +218,86 @@ class SecretsInheritTest implements RewriteTest {
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void shouldNotFlagExplicitSecrets() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    call-workflow:
+                      uses: ./.github/workflows/reusable.yml
+                      secrets:
+                        API_TOKEN: ${{ secrets.API_TOKEN }}
+                        DATABASE_URL: ${{ secrets.DATABASE_URL }}
+                      with:
+                        environment: production
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagSecretsInRegularJobs() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                        - name: Run tests
+                          run: npm test
+                          env:
+                            API_TOKEN: ${{ secrets.API_TOKEN }}
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagWorkflowsWithoutSecrets() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    call-workflow:
+                      uses: ./.github/workflows/reusable.yml
+                      with:
+                        environment: production
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagNonInheritSecrets() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    call-workflow:
+                      uses: ./.github/workflows/reusable.yml
+                      secrets:
+                        specific-secret: ${{ secrets.SPECIFIC_SECRET }}
+                      with:
+                        environment: production
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
     }
 }

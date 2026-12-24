@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -185,28 +186,6 @@ class ReplaceAlwaysWithSuccessOrFailureTest implements RewriteTest {
     }
 
     @Test
-    void doesNotChangeOtherConditionsOrValues() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on: push
-              jobs:
-                build:
-                  if: notalways()
-                  runs-on: ubuntu-latest
-                  env:
-                    DESCRIPTION: always()
-                  steps:
-                    - if: success() || failure()
-                      run: echo always()
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
     void doesNotReplaceTextInsideStringLiterals() {
         rewriteRun(
           //language=yaml
@@ -270,43 +249,69 @@ class ReplaceAlwaysWithSuccessOrFailureTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doesNotChangeUnrelatedIfKeys() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              name: Example
-              inputs:
-                if:
-                  description: A regular input named if
-                  default: always()
-              runs:
-                using: composite
-                steps:
-                  - run: ./build.sh
-                    shell: bash
-              """,
-            spec -> spec.path("action.yml")
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void doesNotChangeNonGitHubActionsYaml() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  if: always()
-                  steps:
-                    - if: always()
-                      run: ./build.sh
-              """,
-            spec -> spec.path("pipeline.yml")
-          )
-        );
+        @Test
+        void doesNotChangeOtherConditionsOrValues() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    build:
+                      if: notalways()
+                      runs-on: ubuntu-latest
+                      env:
+                        DESCRIPTION: always()
+                      steps:
+                        - if: success() || failure()
+                          run: echo always()
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void doesNotChangeUnrelatedIfKeys() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  name: Example
+                  inputs:
+                    if:
+                      description: A regular input named if
+                      default: always()
+                  runs:
+                    using: composite
+                    steps:
+                      - run: ./build.sh
+                        shell: bash
+                  """,
+                spec -> spec.path("action.yml")
+              )
+            );
+        }
+
+        @Test
+        void doesNotChangeNonGitHubActionsYaml() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  jobs:
+                    build:
+                      if: always()
+                      steps:
+                        - if: always()
+                          run: ./build.sh
+                  """,
+                spec -> spec.path("pipeline.yml")
+              )
+            );
+        }
     }
 }

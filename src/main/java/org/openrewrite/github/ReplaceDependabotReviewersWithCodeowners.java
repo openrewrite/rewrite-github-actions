@@ -101,7 +101,7 @@ public class ReplaceDependabotReviewersWithCodeowners extends ScanningRecipe<Rep
         String path = codeownersPath == null ? DEFAULT_CODEOWNERS_PATH : codeownersPath;
         String contents = HEADER + '\n' + String.join("\n", renderLines(acc.ownersByPattern)) + '\n';
         return PlainTextParser.builder().build().parse(contents)
-                .map(created -> (SourceFile) created.withSourcePath(Paths.get(path)))
+                .map(created -> created.withSourcePath(Paths.get(path)))
                 .collect(toList());
     }
 

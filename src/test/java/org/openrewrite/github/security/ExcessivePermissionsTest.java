@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github.security;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -183,63 +184,67 @@ class ExcessivePermissionsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void shouldNotFlagReadPermissions() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              permissions:
-                contents: read
-                packages: read
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void shouldNotFlagLowRiskWritePermissions() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              permissions:
-                statuses: write
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
+        @Test
+        void shouldNotFlagReadPermissions() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  permissions:
+                    contents: read
+                    packages: read
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
 
-    @Test
-    void shouldNotFlagEmptyPermissions() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              permissions: {}
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
+        @Test
+        void shouldNotFlagLowRiskWritePermissions() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  permissions:
+                    statuses: write
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagEmptyPermissions() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  permissions: {}
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
     }
 }

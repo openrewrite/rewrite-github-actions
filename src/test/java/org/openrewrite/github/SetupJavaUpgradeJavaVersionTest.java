@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -124,38 +125,6 @@ class SetupJavaUpgradeJavaVersionTest implements RewriteTest {
     }
 
     @Test
-    void preservesMatricesWithCrossAxisRulesAndDynamicVersions() {
-        rewriteRun(
-          yaml(
-            """
-              jobs:
-                build:
-                  strategy:
-                    matrix:
-                      java: [17, 21]
-                      os: [ubuntu-latest, windows-latest]
-                      exclude:
-                        - java: 17
-                          os: windows-latest
-                  steps:
-                    - uses: actions/setup-java@v4
-                      with:
-                        java-version: ${{ matrix.java }}
-                dynamic:
-                  strategy:
-                    matrix:
-                      java: [17]
-                  steps:
-                    - uses: actions/setup-java@v4
-                      with:
-                        java-version: ${{ inputs.java || matrix.java }}
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
     void updatesOldPatchVersion() {
         rewriteRun(
           //language=yaml
@@ -232,97 +201,6 @@ class SetupJavaUpgradeJavaVersionTest implements RewriteTest {
     }
 
     @Test
-    void doesNotUpdateSameVersion() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: actions/checkout@v2
-                      with:
-                        fetch-depth: 0
-                    - name: set-up-jdk
-                      uses: actions/setup-java@v2.3.0
-                      with:
-                        java-version: "21.0.0"
-                    - name: build
-                      run: ./gradlew build test
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
-    void doesNotUpdateNewerVersion() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: actions/checkout@v2
-                      with:
-                        fetch-depth: 0
-                    - name: set-up-jdk
-                      uses: actions/setup-java@v2.3.0
-                      with:
-                        java-version: "22.0.0"
-                    - name: build
-                      run: ./gradlew build test
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
-    void doesNotUpdateGarbageVersion() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: actions/checkout@v2
-                      with:
-                        fetch-depth: 0
-                    - name: set-up-jdk
-                      uses: actions/setup-java@v2.3.0
-                      with:
-                        java-version: "{11}"
-                    - name: build
-                      run: ./gradlew build test
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
-    void doesNotUpdateVersionInOtherActions() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  steps:
-                    - name: set-up-example
-                      uses: example/example@v1
-                      with:
-                        java-version: "11"
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
     void upgradesMatrixVersionAndRemovesDuplicates() {
         rewriteRun(
           //language=yaml
@@ -386,5 +264,132 @@ class SetupJavaUpgradeJavaVersionTest implements RewriteTest {
             spec -> spec.path(".github/actions/setup/action.yml")
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void preservesMatricesWithCrossAxisRulesAndDynamicVersions() {
+            rewriteRun(
+              yaml(
+                """
+                  jobs:
+                    build:
+                      strategy:
+                        matrix:
+                          java: [17, 21]
+                          os: [ubuntu-latest, windows-latest]
+                          exclude:
+                            - java: 17
+                              os: windows-latest
+                      steps:
+                        - uses: actions/setup-java@v4
+                          with:
+                            java-version: ${{ matrix.java }}
+                    dynamic:
+                      strategy:
+                        matrix:
+                          java: [17]
+                      steps:
+                        - uses: actions/setup-java@v4
+                          with:
+                            java-version: ${{ inputs.java || matrix.java }}
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void doesNotUpdateSameVersion() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  jobs:
+                    build:
+                      steps:
+                        - uses: actions/checkout@v2
+                          with:
+                            fetch-depth: 0
+                        - name: set-up-jdk
+                          uses: actions/setup-java@v2.3.0
+                          with:
+                            java-version: "21.0.0"
+                        - name: build
+                          run: ./gradlew build test
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void doesNotUpdateNewerVersion() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  jobs:
+                    build:
+                      steps:
+                        - uses: actions/checkout@v2
+                          with:
+                            fetch-depth: 0
+                        - name: set-up-jdk
+                          uses: actions/setup-java@v2.3.0
+                          with:
+                            java-version: "22.0.0"
+                        - name: build
+                          run: ./gradlew build test
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void doesNotUpdateGarbageVersion() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  jobs:
+                    build:
+                      steps:
+                        - uses: actions/checkout@v2
+                          with:
+                            fetch-depth: 0
+                        - name: set-up-jdk
+                          uses: actions/setup-java@v2.3.0
+                          with:
+                            java-version: "{11}"
+                        - name: build
+                          run: ./gradlew build test
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void doesNotUpdateVersionInOtherActions() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  jobs:
+                    build:
+                      steps:
+                        - name: set-up-example
+                          uses: example/example@v1
+                          with:
+                            java-version: "11"
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
     }
 }

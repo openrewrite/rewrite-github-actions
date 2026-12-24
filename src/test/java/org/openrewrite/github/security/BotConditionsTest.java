@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github.security;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -207,66 +208,6 @@ class BotConditionsTest implements RewriteTest {
     }
 
     @Test
-    void shouldNotFlagSecureActorIdCheck() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: pull_request
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  if: github.actor_id == 49699333
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagPullRequestSenderIdCheck() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: pull_request
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  if: github.event.pull_request.sender.id == 49699333
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagNonBotConditions() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: pull_request
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  if: github.actor == 'octocat'
-                  steps:
-                    - uses: actions/checkout@v4
-                    - name: Regular condition
-                      if: github.ref == 'refs/heads/main'
-                      run: echo "On main branch"
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
     void shouldFlagComplexBotExpression() {
         rewriteRun(
           yaml(
@@ -295,19 +236,83 @@ class BotConditionsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void shouldIgnoreNonWorkflowFiles() {
-        rewriteRun(
-          yaml(
-            """
-              version: '3.8'
-              services:
-                app:
-                  environment:
-                    - ACTOR=dependabot[bot]
-              """,
-            sourceSpecs -> sourceSpecs.path("docker-compose.yml")
-          )
-        );
+    @Nested
+    class NoChange {
+
+        @Test
+        void shouldNotFlagSecureActorIdCheck() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: pull_request
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      if: github.actor_id == 49699333
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagPullRequestSenderIdCheck() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: pull_request
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      if: github.event.pull_request.sender.id == 49699333
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagNonBotConditions() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: pull_request
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      if: github.actor == 'octocat'
+                      steps:
+                        - uses: actions/checkout@v4
+                        - name: Regular condition
+                          if: github.ref == 'refs/heads/main'
+                          run: echo "On main branch"
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldIgnoreNonWorkflowFiles() {
+            rewriteRun(
+              yaml(
+                """
+                  version: '3.8'
+                  services:
+                    app:
+                      environment:
+                        - ACTOR=dependabot[bot]
+                  """,
+                sourceSpecs -> sourceSpecs.path("docker-compose.yml")
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github.security;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -191,82 +192,6 @@ class InsecureCommandsTest implements RewriteTest {
     }
 
     @Test
-    void shouldNotFlagFalsyValues() {
-        rewriteRun(
-          yaml(
-            """
-              on: push
-              jobs:
-                test1:
-                  runs-on: ubuntu-latest
-                  env:
-                    ACTIONS_ALLOW_UNSECURE_COMMANDS: false
-                  steps:
-                    - run: echo "test1"
-                test2:
-                  runs-on: ubuntu-latest
-                  env:
-                    ACTIONS_ALLOW_UNSECURE_COMMANDS: 0
-                  steps:
-                    - run: echo "test2"
-                test3:
-                  runs-on: ubuntu-latest
-                  env:
-                    ACTIONS_ALLOW_UNSECURE_COMMANDS: "no"
-                  steps:
-                    - run: echo "test3"
-                test4:
-                  runs-on: ubuntu-latest
-                  env:
-                    ACTIONS_ALLOW_UNSECURE_COMMANDS: "off"
-                  steps:
-                    - run: echo "test4"
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagGitHubExpressions() {
-        rewriteRun(
-          yaml(
-            """
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  env:
-                    ACTIONS_ALLOW_UNSECURE_COMMANDS: ${{ secrets.ENABLE_INSECURE }}
-                  steps:
-                    - run: echo "test"
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagVariablesOutsideEnvContext() {
-        rewriteRun(
-          yaml(
-            """
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  name: "ACTIONS_ALLOW_UNSECURE_COMMANDS should not be flagged here"
-                  steps:
-                    - run: |
-                        echo "ACTIONS_ALLOW_UNSECURE_COMMANDS=true" # This is just a comment
-                        echo "This step mentions ACTIONS_ALLOW_UNSECURE_COMMANDS but not in env"
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
     void shouldDetectMultipleInstances() {
         rewriteRun(
           yaml(
@@ -334,5 +259,85 @@ class InsecureCommandsTest implements RewriteTest {
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void shouldNotFlagFalsyValues() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    test1:
+                      runs-on: ubuntu-latest
+                      env:
+                        ACTIONS_ALLOW_UNSECURE_COMMANDS: false
+                      steps:
+                        - run: echo "test1"
+                    test2:
+                      runs-on: ubuntu-latest
+                      env:
+                        ACTIONS_ALLOW_UNSECURE_COMMANDS: 0
+                      steps:
+                        - run: echo "test2"
+                    test3:
+                      runs-on: ubuntu-latest
+                      env:
+                        ACTIONS_ALLOW_UNSECURE_COMMANDS: "no"
+                      steps:
+                        - run: echo "test3"
+                    test4:
+                      runs-on: ubuntu-latest
+                      env:
+                        ACTIONS_ALLOW_UNSECURE_COMMANDS: "off"
+                      steps:
+                        - run: echo "test4"
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagGitHubExpressions() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      env:
+                        ACTIONS_ALLOW_UNSECURE_COMMANDS: ${{ secrets.ENABLE_INSECURE }}
+                      steps:
+                        - run: echo "test"
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagVariablesOutsideEnvContext() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      name: "ACTIONS_ALLOW_UNSECURE_COMMANDS should not be flagged here"
+                      steps:
+                        - run: |
+                            echo "ACTIONS_ALLOW_UNSECURE_COMMANDS=true" # This is just a comment
+                            echo "This step mentions ACTIONS_ALLOW_UNSECURE_COMMANDS but not in env"
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
     }
 }

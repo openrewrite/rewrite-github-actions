@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github.security;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -128,26 +129,6 @@ class UnpinnedDockerImagesTest implements RewriteTest {
     }
 
     @Test
-    void shouldNotFlagDigestPinnedImage() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  container:
-                    image: node:18@sha256:a6b8c8f0e01d86cc1a4d6f1c1c1d1a1d1a1d1a1d1a1d1a1d1a1d1a1d1a1d1a1d
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
     void shouldFlagImageWithInvalidDigest() {
         rewriteRun(
           yaml(
@@ -172,25 +153,6 @@ class UnpinnedDockerImagesTest implements RewriteTest {
                     ~~(Docker image 'node:18@sha256:invalid' is not pinned to a digest. Consider pinning to a specific digest for security and reproducibility.)~~>image: node:18@sha256:invalid
                   steps:
                     - uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagNonImageFields() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - name: Not an image
-                      run: echo "image node:18"
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -261,29 +223,72 @@ class UnpinnedDockerImagesTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doesNotFlagLocalDockerfileBuild() {
-        rewriteRun(
-          yaml(
-            """
-              name: Lint
-              description: Docker action
-              runs:
-                using: docker
-                image: Dockerfile
-              """,
-            spec -> spec.path(".github/actions/lint/action.yml")
-          ),
-          yaml(
-            """
-              name: Lint
-              description: Docker action
-              runs:
-                using: docker
-                image: ./docker/Dockerfile
-              """,
-            spec -> spec.path(".github/actions/lint-nested/action.yml")
-          )
-        );
+    @Nested
+    class NoChange {
+
+        @Test
+        void shouldNotFlagDigestPinnedImage() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      container:
+                        image: node:18@sha256:a6b8c8f0e01d86cc1a4d6f1c1c1d1a1d1a1d1a1d1a1d1a1d1a1d1a1d1a1d1a1d
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagNonImageFields() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - name: Not an image
+                          run: echo "image node:18"
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void doesNotFlagLocalDockerfileBuild() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Lint
+                  description: Docker action
+                  runs:
+                    using: docker
+                    image: Dockerfile
+                  """,
+                spec -> spec.path(".github/actions/lint/action.yml")
+              ),
+              yaml(
+                """
+                  name: Lint
+                  description: Docker action
+                  runs:
+                    using: docker
+                    image: ./docker/Dockerfile
+                  """,
+                spec -> spec.path(".github/actions/lint-nested/action.yml")
+              )
+            );
+        }
     }
 }

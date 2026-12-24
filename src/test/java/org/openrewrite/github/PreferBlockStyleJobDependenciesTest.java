@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -52,65 +53,6 @@ class PreferBlockStyleJobDependenciesTest implements RewriteTest {
                     - build
                     - test
                     - lint
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
-    void doesNotChangeSingleDependency() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on: push
-              jobs:
-                deploy:
-                  needs: [build]
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
-    void doesNotChangeAlreadyBlockStyle() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on: push
-              jobs:
-                deploy:
-                  needs:
-                    - build
-                    - test
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
-    void doesNotChangeScalarNeeds() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on: push
-              jobs:
-                deploy:
-                  needs: build
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v4
@@ -163,21 +105,84 @@ class PreferBlockStyleJobDependenciesTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doesNotAffectRunsOn() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on: push
-              jobs:
-                build:
-                  runs-on: [ubuntu-latest, macos-latest]
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
+    @Nested
+    class NoChange {
+
+        @Test
+        void doesNotChangeSingleDependency() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    deploy:
+                      needs: [build]
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void doesNotChangeAlreadyBlockStyle() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    deploy:
+                      needs:
+                        - build
+                        - test
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void doesNotChangeScalarNeeds() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    deploy:
+                      needs: build
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void doesNotAffectRunsOn() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    build:
+                      runs-on: [ubuntu-latest, macos-latest]
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
     }
 }

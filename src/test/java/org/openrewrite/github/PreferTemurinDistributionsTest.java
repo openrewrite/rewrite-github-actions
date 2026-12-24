@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -186,86 +187,6 @@ class PreferTemurinDistributionsTest implements RewriteTest {
                     - name: build
                       run: ./gradlew build test
               """.formatted(runner),
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenIsAlreadyTemurin() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - name: set-up-example
-                      uses: example/example@v1
-                      with:
-                        distribution: "temurin"
-                        java-version: "11"
-                    - name: set-up-jdk
-                      uses: actions/setup-java@v1
-                      with:
-                        distribution: "temurin"
-                        java-version: "11"
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-
-    @Test
-    void doNotChangeForPrivateRunners() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: myRunner
-                  steps:
-                    - name: set-up-example
-                      uses: example/example@v1
-                      with:
-                        distribution: "temurin"
-                        java-version: "11"
-                    - name: set-up-jdk
-                      uses: actions/setup-java@v1
-                      with:
-                        distribution: "temurin"
-                        java-version: "11"
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-
-    @Test
-    void doNotChangeWhenThereArePrivateRunners() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: [myRunner,ubuntu-latest]
-                  steps:
-                    - name: set-up-example
-                      uses: example/example@v1
-                      with:
-                        distribution: "temurin"
-                        java-version: "11"
-                    - name: set-up-jdk
-                      uses: actions/setup-java@v1
-                      with:
-                        distribution: "temurin"
-                        java-version: "11"
-              """,
             spec -> spec.path(".github/workflows/ci.yml")
           )
         );
@@ -486,5 +407,89 @@ class PreferTemurinDistributionsTest implements RewriteTest {
             spec -> spec.path(".github/workflows/ci.yml")
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeWhenIsAlreadyTemurin() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  jobs:
+                    build:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - name: set-up-example
+                          uses: example/example@v1
+                          with:
+                            distribution: "temurin"
+                            java-version: "11"
+                        - name: set-up-jdk
+                          uses: actions/setup-java@v1
+                          with:
+                            distribution: "temurin"
+                            java-version: "11"
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+
+        @Test
+        void doNotChangeForPrivateRunners() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  jobs:
+                    build:
+                      runs-on: myRunner
+                      steps:
+                        - name: set-up-example
+                          uses: example/example@v1
+                          with:
+                            distribution: "temurin"
+                            java-version: "11"
+                        - name: set-up-jdk
+                          uses: actions/setup-java@v1
+                          with:
+                            distribution: "temurin"
+                            java-version: "11"
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+
+        @Test
+        void doNotChangeWhenThereArePrivateRunners() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  jobs:
+                    build:
+                      runs-on: [myRunner,ubuntu-latest]
+                      steps:
+                        - name: set-up-example
+                          uses: example/example@v1
+                          with:
+                            distribution: "temurin"
+                            java-version: "11"
+                        - name: set-up-jdk
+                          uses: actions/setup-java@v1
+                          with:
+                            distribution: "temurin"
+                            java-version: "11"
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
     }
 }

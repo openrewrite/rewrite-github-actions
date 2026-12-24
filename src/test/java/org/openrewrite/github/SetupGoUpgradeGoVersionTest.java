@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -158,73 +159,6 @@ class SetupGoUpgradeGoVersionTest implements RewriteTest {
     }
 
     @Test
-    void preserveCurrentNewerOpenEndedAndAliasVersions() {
-        rewriteRun(
-          yaml(
-            """
-              name: CI
-              on:
-                pull_request:
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/setup-go@v6
-                      with:
-                        go-version: '1.26'
-                    - uses: actions/setup-go@v6
-                      with:
-                        go-version: '1.27.1'
-                    - uses: actions/setup-go@v6
-                      with:
-                        go-version: '^1.21'
-                    - uses: actions/setup-go@v6
-                      with:
-                        go-version: '>=1.21'
-                    - uses: actions/setup-go@v6
-                      with:
-                        go-version: '1.x'
-                    - uses: actions/setup-go@v6
-                      with:
-                        go-version: stable
-                    - uses: actions/setup-go@v6
-                      with:
-                        go-version: oldstable
-                    - uses: actions/setup-go@v6
-                      with:
-                        go-version: ${{ inputs.go-version }}
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
-    void skipGoVersionFile() {
-        rewriteRun(
-          yaml(
-            """
-              name: CI
-              on:
-                pull_request:
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/setup-go@v6
-                      with:
-                        go-version-file: go.mod
-                    - uses: actions/setup-go@v6
-                      with:
-                        go-version: '1.22'
-                        go-version-file: go.mod
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
-        );
-    }
-
-    @Test
     void addTargetVersionToReferencedMatrixAxis() {
         rewriteRun(
           yaml(
@@ -301,38 +235,109 @@ class SetupGoUpgradeGoVersionTest implements RewriteTest {
         );
     }
 
-    @Test
-    void ignoreOtherActionsAndNonWorkflowFiles() {
-        rewriteRun(
-          yaml(
-            """
-              name: CI
-              on:
-                pull_request:
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: example/setup-go@v6
-                      with:
-                        go-version: '1.22'
-                    - uses: actions/setup-python@v6
-                      with:
-                        python-version: '1.22'
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          ),
-          yaml(
-            """
-              jobs:
-                test:
-                  steps:
-                    - uses: actions/setup-go@v6
-                      with:
-                        go-version: '1.22'
-              """,
-            spec -> spec.path("config.yml")
-          )
-        );
+    @Nested
+    class NoChange {
+
+        @Test
+        void preserveCurrentNewerOpenEndedAndAliasVersions() {
+            rewriteRun(
+              yaml(
+                """
+                  name: CI
+                  on:
+                    pull_request:
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/setup-go@v6
+                          with:
+                            go-version: '1.26'
+                        - uses: actions/setup-go@v6
+                          with:
+                            go-version: '1.27.1'
+                        - uses: actions/setup-go@v6
+                          with:
+                            go-version: '^1.21'
+                        - uses: actions/setup-go@v6
+                          with:
+                            go-version: '>=1.21'
+                        - uses: actions/setup-go@v6
+                          with:
+                            go-version: '1.x'
+                        - uses: actions/setup-go@v6
+                          with:
+                            go-version: stable
+                        - uses: actions/setup-go@v6
+                          with:
+                            go-version: oldstable
+                        - uses: actions/setup-go@v6
+                          with:
+                            go-version: ${{ inputs.go-version }}
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void skipGoVersionFile() {
+            rewriteRun(
+              yaml(
+                """
+                  name: CI
+                  on:
+                    pull_request:
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/setup-go@v6
+                          with:
+                            go-version-file: go.mod
+                        - uses: actions/setup-go@v6
+                          with:
+                            go-version: '1.22'
+                            go-version-file: go.mod
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              )
+            );
+        }
+
+        @Test
+        void ignoreOtherActionsAndNonWorkflowFiles() {
+            rewriteRun(
+              yaml(
+                """
+                  name: CI
+                  on:
+                    pull_request:
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: example/setup-go@v6
+                          with:
+                            go-version: '1.22'
+                        - uses: actions/setup-python@v6
+                          with:
+                            python-version: '1.22'
+                  """,
+                spec -> spec.path(".github/workflows/ci.yml")
+              ),
+              yaml(
+                """
+                  jobs:
+                    test:
+                      steps:
+                        - uses: actions/setup-go@v6
+                          with:
+                            go-version: '1.22'
+                  """,
+                spec -> spec.path("config.yml")
+              )
+            );
+        }
     }
 }

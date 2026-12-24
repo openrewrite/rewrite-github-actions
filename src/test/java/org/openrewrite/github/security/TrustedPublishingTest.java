@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github.security;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -187,82 +188,86 @@ class TrustedPublishingTest implements RewriteTest {
         );
     }
 
-    @Test
-    void shouldNotFlagTrustedPublishingSetup() {
-        rewriteRun(
-          yaml(
-            """
-              name: Trusted Publishing
-              on: push
-              permissions:
-                id-token: write
-              jobs:
-                publish:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: pypa/gh-action-pypi-publish@v1.5.0
-                      # Uses OIDC trusted publishing, no password needed
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void shouldNotFlagRubyGemsTrustedPublishing() {
-        rewriteRun(
-          yaml(
-            """
-              name: Publish to RubyGems
-              on: push
-              jobs:
-                publish:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: rubygems/release-gem@v1
-                      with:
-                        setup-trusted-publisher: true
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
-          )
-        );
-    }
+        @Test
+        void shouldNotFlagTrustedPublishingSetup() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Trusted Publishing
+                  on: push
+                  permissions:
+                    id-token: write
+                  jobs:
+                    publish:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: pypa/gh-action-pypi-publish@v1.5.0
+                          # Uses OIDC trusted publishing, no password needed
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
+              )
+            );
+        }
 
-    @Test
-    void shouldNotFlagNonPublishingActions() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-                    - uses: actions/setup-node@v3
-                      with:
-                        node-version: 18
-                    - run: npm test
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
+        @Test
+        void shouldNotFlagRubyGemsTrustedPublishing() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Publish to RubyGems
+                  on: push
+                  jobs:
+                    publish:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: rubygems/release-gem@v1
+                          with:
+                            setup-trusted-publisher: true
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
+              )
+            );
+        }
 
-    @Test
-    void shouldIgnoreNonWorkflowFiles() {
-        rewriteRun(
-          yaml(
-            """
-              version: '3.8'
-              services:
-                app:
-                  image: node:18
-                  command: npm run dev
-              """,
-            sourceSpecs -> sourceSpecs.path("docker-compose.yml")
-          )
-        );
+        @Test
+        void shouldNotFlagNonPublishingActions() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                        - uses: actions/setup-node@v3
+                          with:
+                            node-version: 18
+                        - run: npm test
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldIgnoreNonWorkflowFiles() {
+            rewriteRun(
+              yaml(
+                """
+                  version: '3.8'
+                  services:
+                    app:
+                      image: node:18
+                      command: npm run dev
+                  """,
+                sourceSpecs -> sourceSpecs.path("docker-compose.yml")
+              )
+            );
+        }
     }
 }

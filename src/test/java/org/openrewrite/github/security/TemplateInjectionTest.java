@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github.security;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -178,47 +179,6 @@ class TemplateInjectionTest implements RewriteTest {
     }
 
     @Test
-    void shouldNotFlagSafeContexts() {
-        rewriteRun(
-          yaml(
-            """
-              name: Safe Contexts
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - run: 'echo "SHA: ${{ github.sha }}"'
-                    - run: 'echo "Ref: ${{ github.ref }}"'
-                    - run: 'echo "Repository: ${{ github.repository }}"'
-                    - run: 'echo "Actor: ${{ github.actor }}"'
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagSecretsAndVars() {
-        rewriteRun(
-          yaml(
-            """
-              name: Secrets and Vars
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - run: 'echo "Secret: ${{ secrets.MY_SECRET }}"'
-                    - run: 'echo "Var: ${{ vars.MY_VAR }}"'
-                    - run: 'echo "Input: ${{ inputs.version }}"'
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
     void shouldFlagStepsOutputInjection() {
         rewriteRun(
           yaml(
@@ -277,41 +237,6 @@ class TemplateInjectionTest implements RewriteTest {
     }
 
     @Test
-    void shouldNotFlagSafeEnvironmentVariableUsage() {
-        rewriteRun(
-          yaml(
-            """
-              name: Safe Env Usage
-              on: pull_request
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  env:
-                    PR_TITLE: ${{ github.event.pull_request.title }}
-                  steps:
-                    - run: 'echo "Title: $PR_TITLE"'
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldIgnoreNonWorkflowFiles() {
-        rewriteRun(
-          yaml(
-            """
-              version: '3.8'
-              services:
-                app:
-                  command: 'echo "${{ github.event.pull_request.title }}"'
-              """,
-            sourceSpecs -> sourceSpecs.path("docker-compose.yml")
-          )
-        );
-    }
-
-    @Test
     void flagsTemplateInjectionInCompositeAction() {
         rewriteRun(
           yaml(
@@ -336,5 +261,85 @@ class TemplateInjectionTest implements RewriteTest {
             spec -> spec.path(".github/actions/setup/action.yml")
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void shouldNotFlagSafeContexts() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Safe Contexts
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - run: 'echo "SHA: ${{ github.sha }}"'
+                        - run: 'echo "Ref: ${{ github.ref }}"'
+                        - run: 'echo "Repository: ${{ github.repository }}"'
+                        - run: 'echo "Actor: ${{ github.actor }}"'
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagSecretsAndVars() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Secrets and Vars
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - run: 'echo "Secret: ${{ secrets.MY_SECRET }}"'
+                        - run: 'echo "Var: ${{ vars.MY_VAR }}"'
+                        - run: 'echo "Input: ${{ inputs.version }}"'
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagSafeEnvironmentVariableUsage() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Safe Env Usage
+                  on: pull_request
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      env:
+                        PR_TITLE: ${{ github.event.pull_request.title }}
+                      steps:
+                        - run: 'echo "Title: $PR_TITLE"'
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldIgnoreNonWorkflowFiles() {
+            rewriteRun(
+              yaml(
+                """
+                  version: '3.8'
+                  services:
+                    app:
+                      command: 'echo "${{ github.event.pull_request.title }}"'
+                  """,
+                sourceSpecs -> sourceSpecs.path("docker-compose.yml")
+              )
+            );
+        }
     }
 }
