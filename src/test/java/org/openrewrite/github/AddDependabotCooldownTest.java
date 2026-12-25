@@ -29,465 +29,465 @@ class AddDependabotCooldownTest implements RewriteTest {
     @Test
     void addCooldownWithDefaultDays() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotCooldown(null, null, null, null, null, null, null)),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: github-actions
-                  directory: /
-                  schedule:
-                    interval: daily
-                - package-ecosystem: maven
-                  directory: /
-                  schedule:
-                    interval: weekly
-              """,
-            """
-              version: 2
-              updates:
-                - package-ecosystem: github-actions
-                  directory: /
-                  schedule:
-                    interval: daily
-                  cooldown:
-                    default-days: 7
-                - package-ecosystem: maven
-                  directory: /
-                  schedule:
-                    interval: weekly
-                  cooldown:
-                    default-days: 7
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          )
+                spec -> spec.recipe(new AddDependabotCooldown(null, null, null, null, null, null, null)),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: github-actions
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                  - package-ecosystem: maven
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                """,
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: github-actions
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                    cooldown:
+                                      default-days: 7
+                                  - package-ecosystem: maven
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                    cooldown:
+                                      default-days: 7
+                                """,
+                        spec -> spec.path(".github/dependabot.yml")
+                )
         );
     }
 
     @Test
     void addCooldownWithCustomDays() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotCooldown(14, null, null, null, null, null, null)),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: github-actions
-                  directory: /
-                  schedule:
-                    interval: weekly
-              """,
-            """
-              version: 2
-              updates:
-                - package-ecosystem: github-actions
-                  directory: /
-                  schedule:
-                    interval: weekly
-                  cooldown:
-                    default-days: 14
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          )
+                spec -> spec.recipe(new AddDependabotCooldown(14, null, null, null, null, null, null)),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: github-actions
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                """,
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: github-actions
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                    cooldown:
+                                      default-days: 14
+                                """,
+                        spec -> spec.path(".github/dependabot.yml")
+                )
         );
     }
 
     @Test
     void cooldownAlreadyExists() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotCooldown(7, null, null, null, null, null, null)),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: github-actions
-                  directory: /
-                  schedule:
-                    interval: daily
-                  cooldown:
-                    default-days: 7
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          )
+                spec -> spec.recipe(new AddDependabotCooldown(7, null, null, null, null, null, null)),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: github-actions
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                    cooldown:
+                                      default-days: 7
+                                """,
+                        spec -> spec.path(".github/dependabot.yml")
+                )
         );
     }
 
     @Test
     void multipleEcosystemsWithExistingOptions() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotCooldown(null, null, null, null, null, null, null)),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: github-actions
-                  directory: /
-                  schedule:
-                    interval: daily
-                  commit-message:
-                    prefix: "chore(ci)"
-                - package-ecosystem: gradle
-                  directory: /
-                  schedule:
-                    interval: weekly
-                  open-pull-requests-limit: 10
-              """,
-            """
-              version: 2
-              updates:
-                - package-ecosystem: github-actions
-                  directory: /
-                  schedule:
-                    interval: daily
-                  commit-message:
-                    prefix: "chore(ci)"
-                  cooldown:
-                    default-days: 7
-                - package-ecosystem: gradle
-                  directory: /
-                  schedule:
-                    interval: weekly
-                  open-pull-requests-limit: 10
-                  cooldown:
-                    default-days: 7
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          )
+                spec -> spec.recipe(new AddDependabotCooldown(null, null, null, null, null, null, null)),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: github-actions
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                    commit-message:
+                                      prefix: "chore(ci)"
+                                  - package-ecosystem: gradle
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                    open-pull-requests-limit: 10
+                                """,
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: github-actions
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                    commit-message:
+                                      prefix: "chore(ci)"
+                                    cooldown:
+                                      default-days: 7
+                                  - package-ecosystem: gradle
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                    open-pull-requests-limit: 10
+                                    cooldown:
+                                      default-days: 7
+                                """,
+                        spec -> spec.path(".github/dependabot.yml")
+                )
         );
     }
 
     @Test
     void worksWithDependabotYamlExtension() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotCooldown(null, null, null, null, null, null, null)),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: monthly
-              """,
-            """
-              version: 2
-              updates:
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: monthly
-                  cooldown:
-                    default-days: 7
-              """,
-            spec -> spec.path(".github/dependabot.yaml")
-          )
+                spec -> spec.recipe(new AddDependabotCooldown(null, null, null, null, null, null, null)),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: monthly
+                                """,
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: monthly
+                                    cooldown:
+                                      default-days: 7
+                                """,
+                        spec -> spec.path(".github/dependabot.yaml")
+                )
         );
     }
 
     @Test
     void addsSemverSpecificCooldowns() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotCooldown(7, 14, 7, 3, null, null, null)),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: weekly
-              """,
-            """
-              version: 2
-              updates:
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: weekly
-                  cooldown:
-                    default-days: 7
-                    semver-major-days: 14
-                    semver-minor-days: 7
-                    semver-patch-days: 3
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          )
+                spec -> spec.recipe(new AddDependabotCooldown(7, 14, 7, 3, null, null, null)),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                """,
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                    cooldown:
+                                      default-days: 7
+                                      semver-major-days: 14
+                                      semver-minor-days: 7
+                                      semver-patch-days: 3
+                                """,
+                        spec -> spec.path(".github/dependabot.yml")
+                )
         );
     }
 
     @Test
     void addsIncludeList() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotCooldown(7, null, null, null,
-            List.of("lodash", "react*"), null, null)),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: weekly
-              """,
-            """
-              version: 2
-              updates:
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: weekly
-                  cooldown:
-                    default-days: 7
-                    include:
-                      - lodash
-                      - react*
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          )
+                spec -> spec.recipe(new AddDependabotCooldown(7, null, null, null,
+                        List.of("lodash", "react*"), null, null)),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                """,
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                    cooldown:
+                                      default-days: 7
+                                      include:
+                                        - lodash
+                                        - react*
+                                """,
+                        spec -> spec.path(".github/dependabot.yml")
+                )
         );
     }
 
     @Test
     void addsExcludeList() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotCooldown(7, null, null, null,
-            null, List.of("critical-security-package"), null)),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: weekly
-              """,
-            """
-              version: 2
-              updates:
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: weekly
-                  cooldown:
-                    default-days: 7
-                    exclude:
-                      - critical-security-package
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          )
+                spec -> spec.recipe(new AddDependabotCooldown(7, null, null, null,
+                        null, List.of("critical-security-package"), null)),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                """,
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                    cooldown:
+                                      default-days: 7
+                                      exclude:
+                                        - critical-security-package
+                                """,
+                        spec -> spec.path(".github/dependabot.yml")
+                )
         );
     }
 
     @Test
     void addsAllCooldownOptions() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotCooldown(7, 14, 7, 3,
-            List.of("lodash", "express"),
-            List.of("security-lib"), null)),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: weekly
-              """,
-            """
-              version: 2
-              updates:
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: weekly
-                  cooldown:
-                    default-days: 7
-                    semver-major-days: 14
-                    semver-minor-days: 7
-                    semver-patch-days: 3
-                    include:
-                      - lodash
-                      - express
-                    exclude:
-                      - security-lib
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          )
+                spec -> spec.recipe(new AddDependabotCooldown(7, 14, 7, 3,
+                        List.of("lodash", "express"),
+                        List.of("security-lib"), null)),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                """,
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                    cooldown:
+                                      default-days: 7
+                                      semver-major-days: 14
+                                      semver-minor-days: 7
+                                      semver-patch-days: 3
+                                      include:
+                                        - lodash
+                                        - express
+                                      exclude:
+                                        - security-lib
+                                """,
+                        spec -> spec.path(".github/dependabot.yml")
+                )
         );
     }
 
     @Test
     void addsToMultipleEcosystemsWithDifferentConfigurations() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotCooldown(7, 14, null, null, null, null, null)),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: weekly
-                - package-ecosystem: pip
-                  directory: /
-                  schedule:
-                    interval: daily
-                - package-ecosystem: gradle
-                  directory: /
-                  schedule:
-                    interval: monthly
-              """,
-            """
-              version: 2
-              updates:
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: weekly
-                  cooldown:
-                    default-days: 7
-                    semver-major-days: 14
-                - package-ecosystem: pip
-                  directory: /
-                  schedule:
-                    interval: daily
-                  cooldown:
-                    default-days: 7
-                    semver-major-days: 14
-                - package-ecosystem: gradle
-                  directory: /
-                  schedule:
-                    interval: monthly
-                  cooldown:
-                    default-days: 7
-                    semver-major-days: 14
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          )
+                spec -> spec.recipe(new AddDependabotCooldown(7, 14, null, null, null, null, null)),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                  - package-ecosystem: pip
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                  - package-ecosystem: gradle
+                                    directory: /
+                                    schedule:
+                                      interval: monthly
+                                """,
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                    cooldown:
+                                      default-days: 7
+                                      semver-major-days: 14
+                                  - package-ecosystem: pip
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                    cooldown:
+                                      default-days: 7
+                                      semver-major-days: 14
+                                  - package-ecosystem: gradle
+                                    directory: /
+                                    schedule:
+                                      interval: monthly
+                                    cooldown:
+                                      default-days: 7
+                                      semver-major-days: 14
+                                """,
+                        spec -> spec.path(".github/dependabot.yml")
+                )
         );
     }
 
     @Test
     void addCooldownWithExcludeOneEcosystem() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotCooldown(9, null, null,
-            null, null, null, List.of("npm"))),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: github-actions
-                  directory: /
-                  schedule:
-                    interval: daily
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: weekly
-                - package-ecosystem: pip
-                  directory: /
-                  schedule:
-                    interval: daily
-                - package-ecosystem: gradle
-                  directory: /
-                  schedule:
-                    interval: monthly
-              """,
-            """
-              version: 2
-              updates:
-                - package-ecosystem: github-actions
-                  directory: /
-                  schedule:
-                    interval: daily
-                  cooldown:
-                    default-days: 9
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: weekly
-                - package-ecosystem: pip
-                  directory: /
-                  schedule:
-                    interval: daily
-                  cooldown:
-                    default-days: 9
-                - package-ecosystem: gradle
-                  directory: /
-                  schedule:
-                    interval: monthly
-                  cooldown:
-                    default-days: 9
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          )
+                spec -> spec.recipe(new AddDependabotCooldown(9, null, null,
+                        null, null, null, List.of("npm"))),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: github-actions
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                  - package-ecosystem: pip
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                  - package-ecosystem: gradle
+                                    directory: /
+                                    schedule:
+                                      interval: monthly
+                                """,
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: github-actions
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                    cooldown:
+                                      default-days: 9
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                  - package-ecosystem: pip
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                    cooldown:
+                                      default-days: 9
+                                  - package-ecosystem: gradle
+                                    directory: /
+                                    schedule:
+                                      interval: monthly
+                                    cooldown:
+                                      default-days: 9
+                                """,
+                        spec -> spec.path(".github/dependabot.yml")
+                )
         );
     }
 
     @Test
     void addCooldownWithExcludeManyEcosystems() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotCooldown(11, null, null,
-            null, null, null, List.of("npm", "github-actions"))),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: github-actions
-                  directory: /
-                  schedule:
-                    interval: daily
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: weekly
-                - package-ecosystem: pip
-                  directory: /
-                  schedule:
-                    interval: daily
-                - package-ecosystem: gradle
-                  directory: /
-                  schedule:
-                    interval: monthly
-              """,
-            """
-              version: 2
-              updates:
-                - package-ecosystem: github-actions
-                  directory: /
-                  schedule:
-                    interval: daily
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: weekly
-                - package-ecosystem: pip
-                  directory: /
-                  schedule:
-                    interval: daily
-                  cooldown:
-                    default-days: 11
-                - package-ecosystem: gradle
-                  directory: /
-                  schedule:
-                    interval: monthly
-                  cooldown:
-                    default-days: 11
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          )
+                spec -> spec.recipe(new AddDependabotCooldown(11, null, null,
+                        null, null, null, List.of("npm", "github-actions"))),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: github-actions
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                  - package-ecosystem: pip
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                  - package-ecosystem: gradle
+                                    directory: /
+                                    schedule:
+                                      interval: monthly
+                                """,
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: github-actions
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                  - package-ecosystem: pip
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                    cooldown:
+                                      default-days: 11
+                                  - package-ecosystem: gradle
+                                    directory: /
+                                    schedule:
+                                      interval: monthly
+                                    cooldown:
+                                      default-days: 11
+                                """,
+                        spec -> spec.path(".github/dependabot.yml")
+                )
         );
     }
 }

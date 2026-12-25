@@ -66,9 +66,9 @@ public class BotConditions extends Recipe {
     String displayName = "Find spoofable bot actor checks";
 
     String description = "Find workflow conditions that check for bot actors in ways that can be spoofed. " +
-                "Bot actor names (like `dependabot[bot]`) can be easily spoofed by creating accounts with similar names. " +
-                "Use `actor_id` with numeric comparison instead for secure bot validation. " +
-                "Based on [zizmor's `bot-conditions` audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/bot_conditions.rs).";
+            "Bot actor names (like `dependabot[bot]`) can be easily spoofed by creating accounts with similar names. " +
+            "Use `actor_id` with numeric comparison instead for secure bot validation. " +
+            "Based on [zizmor's `bot-conditions` audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/bot_conditions.rs).";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

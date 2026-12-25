@@ -42,9 +42,9 @@ public class RefVersionMismatch extends Recipe {
     String displayName = "Find commit SHAs with potentially mismatched version comments";
 
     String description = "Find GitHub Actions that are pinned to commit SHAs but have version comments that may not match the actual pinned version. " +
-                "This can lead to confusion about which version is actually being used and potential security issues if the comment " +
-                "misleads developers about the pinned version. " +
-                "Based on [zizmor's `ref-version-mismatch` audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/ref_version_mismatch.rs).";
+            "This can lead to confusion about which version is actually being used and potential security issues if the comment " +
+            "misleads developers about the pinned version. " +
+            "Based on [zizmor's `ref-version-mismatch` audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/ref_version_mismatch.rs).";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

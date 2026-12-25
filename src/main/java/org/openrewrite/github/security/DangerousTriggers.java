@@ -42,9 +42,9 @@ public class DangerousTriggers extends Recipe {
     String displayName = "Find dangerous workflow triggers";
 
     String description = "Detects use of fundamentally insecure workflow triggers like `pull_request_target` and `workflow_run`. " +
-                "These triggers run with elevated privileges and are almost always used insecurely, " +
-                "potentially allowing code injection from untrusted sources. " +
-                "Based on [zizmor's dangerous-triggers audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/dangerous_triggers.rs).";
+            "These triggers run with elevated privileges and are almost always used insecurely, " +
+            "potentially allowing code injection from untrusted sources. " +
+            "Based on [zizmor's dangerous-triggers audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/dangerous_triggers.rs).";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

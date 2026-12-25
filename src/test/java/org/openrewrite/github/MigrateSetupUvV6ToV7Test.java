@@ -33,200 +33,200 @@ class MigrateSetupUvV6ToV7Test implements RewriteTest {
     @Test
     void upgradesVersionFromV6ToV7() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: astral-sh/setup-uv@v6
-                      with:
-                        version: "0.5.13"
-              """,
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: astral-sh/setup-uv@v7
-                      with:
-                        version: "0.5.13"
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: astral-sh/setup-uv@v6
+                                        with:
+                                          version: "0.5.13"
+                                """,
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: astral-sh/setup-uv@v7
+                                        with:
+                                          version: "0.5.13"
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 
     @Test
     void removesDeprecatedServerUrlInput() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: astral-sh/setup-uv@v6
-                      with:
-                        version: "0.5.13"
-                        server-url: https://custom-server.example.com
-              """,
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: astral-sh/setup-uv@v7
-                      with:
-                        version: "0.5.13"
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: astral-sh/setup-uv@v6
+                                        with:
+                                          version: "0.5.13"
+                                          server-url: https://custom-server.example.com
+                                """,
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: astral-sh/setup-uv@v7
+                                        with:
+                                          version: "0.5.13"
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 
     @Test
     void handlesV6WithoutServerUrl() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: astral-sh/setup-uv@v6
-              """,
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: astral-sh/setup-uv@v7
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: astral-sh/setup-uv@v6
+                                """,
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: astral-sh/setup-uv@v7
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 
     @Test
     void handlesFullVersionFormat() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: astral-sh/setup-uv@v6.1.2
-                      with:
-                        version: "latest"
-                        server-url: https://example.com
-              """,
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: astral-sh/setup-uv@v7
-                      with:
-                        version: "latest"
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: astral-sh/setup-uv@v6.1.2
+                                        with:
+                                          version: "latest"
+                                          server-url: https://example.com
+                                """,
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: astral-sh/setup-uv@v7
+                                        with:
+                                          version: "latest"
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 
     @Test
     void doesNotChangeV7() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: astral-sh/setup-uv@v7
-                      with:
-                        version: "latest"
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: astral-sh/setup-uv@v7
+                                        with:
+                                          version: "latest"
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 
     @Test
     void doesNotChangeOtherActions() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: actions/setup-python@v5
-                      with:
-                        python-version: "3.11"
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: actions/setup-python@v5
+                                        with:
+                                          python-version: "3.11"
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 
     @Test
     void handlesMultipleSteps() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: actions/checkout@v4
-                    - uses: astral-sh/setup-uv@v6
-                      with:
-                        version: "0.5.13"
-                        server-url: https://example.com
-                    - run: uv pip install -r requirements.txt
-              """,
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: actions/checkout@v4
-                    - uses: astral-sh/setup-uv@v7
-                      with:
-                        version: "0.5.13"
-                    - run: uv pip install -r requirements.txt
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: actions/checkout@v4
+                                      - uses: astral-sh/setup-uv@v6
+                                        with:
+                                          version: "0.5.13"
+                                          server-url: https://example.com
+                                      - run: uv pip install -r requirements.txt
+                                """,
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: actions/checkout@v4
+                                      - uses: astral-sh/setup-uv@v7
+                                        with:
+                                          version: "0.5.13"
+                                      - run: uv pip install -r requirements.txt
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 
     @Test
     void preservesOtherInputs() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: astral-sh/setup-uv@v6
-                      with:
-                        version: "0.5.13"
-                        enable-cache: true
-                        cache-dependency-glob: "**/requirements.txt"
-                        server-url: https://example.com
-              """,
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: astral-sh/setup-uv@v7
-                      with:
-                        version: "0.5.13"
-                        enable-cache: true
-                        cache-dependency-glob: "**/requirements.txt"
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: astral-sh/setup-uv@v6
+                                        with:
+                                          version: "0.5.13"
+                                          enable-cache: true
+                                          cache-dependency-glob: "**/requirements.txt"
+                                          server-url: https://example.com
+                                """,
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: astral-sh/setup-uv@v7
+                                        with:
+                                          version: "0.5.13"
+                                          enable-cache: true
+                                          cache-dependency-glob: "**/requirements.txt"
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 }

@@ -41,9 +41,9 @@ public class UnpinnedDockerImages extends Recipe {
     String displayName = "Pin Docker images to digests";
 
     String description = "Pin Docker images to specific digest hashes for security and reproducibility. " +
-                "Images pinned to tags can be changed by the image author, " +
-                "while digest pins are immutable. " +
-                "Based on [zizmor's unpinned-images audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/unpinned_images.rs).";
+            "Images pinned to tags can be changed by the image author, " +
+            "while digest pins are immutable. " +
+            "Based on [zizmor's unpinned-images audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/unpinned_images.rs).";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

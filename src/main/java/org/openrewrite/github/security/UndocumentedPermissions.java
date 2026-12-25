@@ -30,9 +30,9 @@ public class UndocumentedPermissions extends Recipe {
     String displayName = "Document permissions usage";
 
     String description = "Add documentation comments for permissions blocks in GitHub Actions workflows. " +
-                "Documenting permissions helps reviewers understand why specific permissions " +
-                "are needed and ensures security-conscious development practices. " +
-                "Based on [zizmor's undocumented-permissions audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/undocumented_permissions.rs).";
+            "Documenting permissions helps reviewers understand why specific permissions " +
+            "are needed and ensures security-conscious development practices. " +
+            "Based on [zizmor's undocumented-permissions audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/undocumented_permissions.rs).";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

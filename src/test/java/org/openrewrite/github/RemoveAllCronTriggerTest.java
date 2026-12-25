@@ -33,25 +33,25 @@ class RemoveAllCronTriggerTest implements RewriteTest {
     @Test
     void removeCronTrigger() {
         rewriteRun(
-          //language=yml
-          yaml(
-            """
-              on:
-                push:
-                  branches:
-                    - main
-                schedule:
-                  - cron: "0 18 * * *"
-                  - cron: "0 11 * * *"
-              """,
-            """
-              on:
-                push:
-                  branches:
-                    - main
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                //language=yml
+                yaml(
+                        """
+                                on:
+                                  push:
+                                    branches:
+                                      - main
+                                  schedule:
+                                    - cron: "0 18 * * *"
+                                    - cron: "0 11 * * *"
+                                """,
+                        """
+                                on:
+                                  push:
+                                    branches:
+                                      - main
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 }

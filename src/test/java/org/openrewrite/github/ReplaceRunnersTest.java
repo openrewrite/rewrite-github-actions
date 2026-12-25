@@ -29,28 +29,28 @@ class ReplaceRunnersTest implements RewriteTest {
     @Test
     void replaceRunners() {
         rewriteRun(
-          spec -> spec.recipe(new ReplaceRunners(
-            "build",
-            List.of("ubuntu-latest", "MyRunner")
-          )),
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                other:
-                  runs-on: ubuntu-latest
-              """,
-            """
-              jobs:
-                build:
-                  runs-on: [ubuntu-latest, MyRunner]
-                other:
-                  runs-on: ubuntu-latest
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                spec -> spec.recipe(new ReplaceRunners(
+                        "build",
+                        List.of("ubuntu-latest", "MyRunner")
+                )),
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    runs-on: ubuntu-latest
+                                  other:
+                                    runs-on: ubuntu-latest
+                                """,
+                        """
+                                jobs:
+                                  build:
+                                    runs-on: [ubuntu-latest, MyRunner]
+                                  other:
+                                    runs-on: ubuntu-latest
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 
@@ -58,50 +58,50 @@ class ReplaceRunnersTest implements RewriteTest {
     @Test
     void dontReplaceRunnersWithInvalidJob() {
         rewriteRun(
-          spec -> spec.recipe(new
-            ReplaceRunners(
-            "SomeOtherJob",
-            List.of("ubuntu-latest", "MyRunner")
-          )),
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                other:
-                  runs-on: ubuntu-latest
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                spec -> spec.recipe(new
+                        ReplaceRunners(
+                        "SomeOtherJob",
+                        List.of("ubuntu-latest", "MyRunner")
+                )),
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    runs-on: ubuntu-latest
+                                  other:
+                                    runs-on: ubuntu-latest
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 
     @Test
     void replaceRunnersForEveryJob() {
         rewriteRun(
-          spec -> spec.recipe(new ReplaceRunners(
-            "*",
-            List.of("ubuntu-latest", "mac", "windows")
-          )),
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                other:
-                  runs-on: ubuntu-latest
-              """,
-            """
-              jobs:
-                build:
-                  runs-on: [ubuntu-latest, mac, windows]
-                other:
-                  runs-on: [ubuntu-latest, mac, windows]
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                spec -> spec.recipe(new ReplaceRunners(
+                        "*",
+                        List.of("ubuntu-latest", "mac", "windows")
+                )),
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    runs-on: ubuntu-latest
+                                  other:
+                                    runs-on: ubuntu-latest
+                                """,
+                        """
+                                jobs:
+                                  build:
+                                    runs-on: [ubuntu-latest, mac, windows]
+                                  other:
+                                    runs-on: [ubuntu-latest, mac, windows]
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 }

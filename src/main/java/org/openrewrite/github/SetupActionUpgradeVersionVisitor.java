@@ -53,7 +53,7 @@ class SetupActionUpgradeVersionVisitor extends YamlVisitor<ExecutionContext> {
     private final String version;
 
     SetupActionUpgradeVersionVisitor(String action, String versionInput, String versionFileInput,
-                                     Collection<String> latestVersionAliases, String version) {
+            Collection<String> latestVersionAliases, String version) {
         this.versionInput = versionInput;
         this.versionFileInput = versionFileInput;
         this.versionInputMatcher = new JsonPathMatcher("..steps[?(@.uses =~ '" + action + "@v*.*')].with." + versionInput);

@@ -97,7 +97,7 @@ class GitHubShaLookupTest {
         answer(200, SHA, Map.of());
         assertThat(resolve("release/v1", null, " my-token\n").getSha()).isEqualTo(SHA);
         assertThat(requests).containsExactly(
-          "https://api.github.com/repos/my-org/my-action/commits/release/v1 Bearer my-token");
+                "https://api.github.com/repos/my-org/my-action/commits/release/v1 Bearer my-token");
     }
 
     @Test
@@ -139,9 +139,9 @@ class GitHubShaLookupTest {
     void doesNotLookOnGitHubForARepositoryMissingFromAnotherServer(@Nullable String token) {
         answer(404);
         assertThat(resolve("v1", ENTERPRISE + "/", token).getFailure())
-          .startsWith("Repository not found on github.example.com, or not accessible");
+                .startsWith("Repository not found on github.example.com, or not accessible");
         assertThat(requests).singleElement().asString()
-          .startsWith(ENTERPRISE + "/repos/my-org/my-action/commits/v1");
+                .startsWith(ENTERPRISE + "/repos/my-org/my-action/commits/v1");
     }
 
     @Test
@@ -166,7 +166,7 @@ class GitHubShaLookupTest {
     void asksGitHubOnlyOnceForAMissingRepository() {
         answer(404);
         assertThat(resolve("v1", null, "my-token").getFailure())
-          .isEqualTo("Repository not found on api.github.com, or not accessible with this token");
+                .isEqualTo("Repository not found on api.github.com, or not accessible with this token");
         assertThat(requests).hasSize(1);
     }
 
@@ -183,7 +183,7 @@ class GitHubShaLookupTest {
         Instant reset = now.plusSeconds(1800);
         answer(403, "", Map.of("x-ratelimit-remaining", "0", "x-ratelimit-reset", "" + reset.getEpochSecond()));
         assertThat(resolve("v1", null, null).getFailure())
-          .isEqualTo("Rate limited by api.github.com until 2026-12-17T15:30:00Z, a token raises the limit");
+                .isEqualTo("Rate limited by api.github.com until 2026-12-17T15:30:00Z, a token raises the limit");
         assertThat(resolve("v2", null, null).getFailure()).startsWith("Rate limited");
         assertThat(requests).hasSize(1);
         assertThat(waits).isEmpty();
@@ -197,7 +197,7 @@ class GitHubShaLookupTest {
     void leavesTheServerAloneForAnHourWhenItDoesNotSayWhenTheQuotaResets() {
         answer(403, "", Map.of("X-RateLimit-Remaining", "0"));
         assertThat(resolve("v1", null, "my-token").getFailure())
-          .isEqualTo("Rate limited by api.github.com until 2026-12-17T16:00:00Z");
+                .isEqualTo("Rate limited by api.github.com until 2026-12-17T16:00:00Z");
     }
 
     @ParameterizedTest
@@ -217,7 +217,7 @@ class GitHubShaLookupTest {
 
         answer(429, "", Map.of("Retry-After", "40"));
         assertThat(resolve("v2", null, "my-token").getFailure())
-          .isEqualTo("Rate limited by api.github.com until 2026-12-17T15:01:20Z");
+                .isEqualTo("Rate limited by api.github.com until 2026-12-17T15:01:20Z");
         assertThat(resolve("v3", null, "my-token").getSha()).isNull();
         assertThat(waits).containsExactly(40L);
         assertThat(requests).hasSize(3);
@@ -245,8 +245,8 @@ class GitHubShaLookupTest {
         answer(200, SHA, Map.of());
         assertThat(resolve("v1", null, "my-token").getSha()).isEqualTo(SHA);
         assertThat(requests).containsExactly(
-          "https://api.github.com/repos/my-org/my-action/commits/v1 Bearer my-token",
-          "https://api.github.com/repos/my-org/my-action/commits/v1");
+                "https://api.github.com/repos/my-org/my-action/commits/v1 Bearer my-token",
+                "https://api.github.com/repos/my-org/my-action/commits/v1");
     }
 
     @Test
@@ -295,7 +295,7 @@ class GitHubShaLookupTest {
     void reportsAnAnswerThatIsNotASha() {
         answer(200, "<html>", Map.of());
         assertThat(resolve("v1", ENTERPRISE, null).getFailure())
-          .isEqualTo("github.example.com did not answer with a commit SHA, check the GitHub API URL");
+                .isEqualTo("github.example.com did not answer with a commit SHA, check the GitHub API URL");
     }
 
     @Test
@@ -303,13 +303,13 @@ class GitHubShaLookupTest {
         fail(new IllegalStateException("Bearer my-token"));
         fail(new IllegalStateException("Bearer my-token"));
         assertThat(resolve("v1", null, "my-token").getFailure())
-          .isEqualTo("Could not reach api.github.com: IllegalStateException");
+                .isEqualTo("Could not reach api.github.com: IllegalStateException");
     }
 
     @Test
     void neverReportsAMalformedToken() {
         assertThat(resolve("v1", null, "my\ntoken").getFailure())
-          .isEqualTo("The GitHub API token contains a line break or another invalid character");
+                .isEqualTo("The GitHub API token contains a line break or another invalid character");
         assertThat(requests).isEmpty();
     }
 

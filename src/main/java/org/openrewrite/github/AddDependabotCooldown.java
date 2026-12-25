@@ -94,13 +94,13 @@ public class AddDependabotCooldown extends Recipe {
     String displayName = "Add cooldown periods to Dependabot configuration";
 
     String description = "Adds a `cooldown` section to each update configuration in Dependabot files. " +
-                "Supports `default-days`, `semver-major-days`, `semver-minor-days`, `semver-patch-days`, " +
-                "`include`, and `exclude` options. " +
-                "This implements a security best practice where dependencies are not immediately adopted upon release, " +
-                "allowing time for security vendors to identify potential supply chain compromises. " +
-                "Cooldown applies only to version updates, not security updates. " +
-                "[Read more about dependency cooldowns](https://blog.yossarian.net/2025/11/21/We-should-all-be-using-dependency-cooldowns). " +
-                "[The available configuration options for dependabot are listed on GitHub](https://docs.github.com/en/code-security/supply-chain-security/keeping-your-dependencies-updated-automatically/configuration-options-for-dependency-updates).";
+            "Supports `default-days`, `semver-major-days`, `semver-minor-days`, `semver-patch-days`, " +
+            "`include`, and `exclude` options. " +
+            "This implements a security best practice where dependencies are not immediately adopted upon release, " +
+            "allowing time for security vendors to identify potential supply chain compromises. " +
+            "Cooldown applies only to version updates, not security updates. " +
+            "[Read more about dependency cooldowns](https://blog.yossarian.net/2025/11/21/We-should-all-be-using-dependency-cooldowns). " +
+            "[The available configuration options for dependabot are listed on GitHub](https://docs.github.com/en/code-security/supply-chain-security/keeping-your-dependencies-updated-automatically/configuration-options-for-dependency-updates).";
 
     @Override
     public Set<String> getTags() {
@@ -158,7 +158,7 @@ public class AddDependabotCooldown extends Recipe {
                     final boolean ecosystemIsExcluded = excludeEcosystems != null && m.getEntries()
                             .stream()
                             .anyMatch(entry -> "package-ecosystem".equals(entry.getKey().getValue()) &&
-                            entry.getValue() instanceof Yaml.Scalar && excludeEcosystems.contains(((Yaml.Scalar)entry.getValue()).getValue()));
+                                    entry.getValue() instanceof Yaml.Scalar && excludeEcosystems.contains(((Yaml.Scalar) entry.getValue()).getValue()));
                     if (ecosystemIsExcluded) {
                         return m;
                     }

@@ -35,80 +35,80 @@ class SetupJavaCachingTest implements RewriteTest {
     @Test
     void setupJavaCachingInCompositeAction() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              name: Build
-              description: Composite action
-              runs:
-                using: composite
-                steps:
-                  - uses: actions/setup-java
-                    with:
-                      distribution: 'temurin'
-                      java-version: '11'
-                  - run: ./gradlew build
-                    shell: bash
-              """,
-            """
-              name: Build
-              description: Composite action
-              runs:
-                using: composite
-                steps:
-                  - uses: actions/setup-java
-                    with:
-                      distribution: 'temurin'
-                      java-version: '11'
-                      cache: 'gradle'
-                  - run: ./gradlew build
-                    shell: bash
-              """,
-            spec -> spec.path(".github/actions/build/action.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                name: Build
+                                description: Composite action
+                                runs:
+                                  using: composite
+                                  steps:
+                                    - uses: actions/setup-java
+                                      with:
+                                        distribution: 'temurin'
+                                        java-version: '11'
+                                    - run: ./gradlew build
+                                      shell: bash
+                                """,
+                        """
+                                name: Build
+                                description: Composite action
+                                runs:
+                                  using: composite
+                                  steps:
+                                    - uses: actions/setup-java
+                                      with:
+                                        distribution: 'temurin'
+                                        java-version: '11'
+                                        cache: 'gradle'
+                                    - run: ./gradlew build
+                                      shell: bash
+                                """,
+                        spec -> spec.path(".github/actions/build/action.yml")
+                )
         );
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
-      "./gradlew build -> gradle",
-      "./mvnw install -> maven"
+            "./gradlew build -> gradle",
+            "./mvnw install -> maven"
     })
     void setupJavaCachingGradle(String buildTool) {
         rewriteRun(
-          //language=yaml
-          yaml("""
-              jobs:
-                build:
-                  steps:
-                    - uses: actions/checkout
-                    - uses: actions/setup-java
-                      with:
-                        distribution: 'temurin'
-                        java-version: '11'
-                    - run: %s
-                    - name: setup-cache
-                      uses: actions/cache@v2.1.6
-                      with:
-                        path: '~/.gradle/caches'
-              """.formatted(buildTool.split("->")[0].trim()),
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: actions/checkout
-                    - uses: actions/setup-java
-                      with:
-                        distribution: 'temurin'
-                        java-version: '11'
-                        cache: '%s'
-                    - run: %s
-              """.formatted(
-              buildTool.split("->")[1].trim(),
-              buildTool.split("->")[0].trim()
-            ),
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml("""
+                        jobs:
+                          build:
+                            steps:
+                              - uses: actions/checkout
+                              - uses: actions/setup-java
+                                with:
+                                  distribution: 'temurin'
+                                  java-version: '11'
+                              - run: %s
+                              - name: setup-cache
+                                uses: actions/cache@v2.1.6
+                                with:
+                                  path: '~/.gradle/caches'
+                        """.formatted(buildTool.split("->")[0].trim()),
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: actions/checkout
+                                      - uses: actions/setup-java
+                                        with:
+                                          distribution: 'temurin'
+                                          java-version: '11'
+                                          cache: '%s'
+                                      - run: %s
+                                """.formatted(
+                                buildTool.split("->")[1].trim(),
+                                buildTool.split("->")[0].trim()
+                        ),
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 }

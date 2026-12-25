@@ -31,7 +31,7 @@ class UpgradeOfficialGitHubActionsTest implements RewriteTest {
 
     @Override
     public void defaults(RecipeSpec spec) {
-        spec.recipe( new UpgradeOfficialGitHubActions() );
+        spec.recipe(new UpgradeOfficialGitHubActions());
     }
 
     private static final Map<String, String> PROPS = loadProperties();
@@ -45,7 +45,7 @@ class UpgradeOfficialGitHubActionsTest implements RewriteTest {
     private static Map<String, String> loadProperties() {
         var props = new Properties();
         try (InputStream is = UpgradeOfficialGitHubActionsTest.class
-                .getResourceAsStream("/META-INF/rewrite/known-action-shas.properties")) {
+                     .getResourceAsStream("/META-INF/rewrite/known-action-shas.properties")) {
             props.load(is);
         } catch (Exception e) {
             throw new IllegalStateException(e);
@@ -61,113 +61,113 @@ class UpgradeOfficialGitHubActionsTest implements RewriteTest {
     @Test
     void upgradesOfficialActionsPreservingPrecisionAndLeavingOthersUntouched() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v1
-                    - uses: actions/checkout@v1.0.0
-                    - uses: actions/checkout@main
-                    - uses: codecov/codecov-action@v1
-              """.formatted(),
-            """
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@%s
-                    - uses: actions/checkout@%s
-                    - uses: actions/checkout@main
-                    - uses: codecov/codecov-action@v1
-              """.formatted(LATEST_MAJOR, LATEST_FULL),
-            source -> source.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/checkout@v1
+                                      - uses: actions/checkout@v1.0.0
+                                      - uses: actions/checkout@main
+                                      - uses: codecov/codecov-action@v1
+                                """.formatted(),
+                        """
+                                jobs:
+                                  build:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/checkout@%s
+                                      - uses: actions/checkout@%s
+                                      - uses: actions/checkout@main
+                                      - uses: codecov/codecov-action@v1
+                                """.formatted(LATEST_MAJOR, LATEST_FULL),
+                        source -> source.path(".github/workflows/ci.yml")
+                )
         );
     }
 
     @Test
     void upgradesCommitShaToLatestMajorSha() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@%s
-              """.formatted(OLD_SHA),
-            """
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@%s
-              """.formatted(LATEST_MAJOR_SHA),
-            source -> source.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/checkout@%s
+                                """.formatted(OLD_SHA),
+                        """
+                                jobs:
+                                  build:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/checkout@%s
+                                """.formatted(LATEST_MAJOR_SHA),
+                        source -> source.path(".github/workflows/ci.yml")
+                )
         );
     }
 
     @Test
     void leavesUnknownAndAlreadyLatestActionsUntouched() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/not-a-real-action@v1
-                    - uses: actions/checkout@%s
-                    - uses: ./.github/actions/local
-              """.formatted(LATEST_MAJOR),
-            source -> source.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/not-a-real-action@v1
+                                      - uses: actions/checkout@%s
+                                      - uses: ./.github/actions/local
+                                """.formatted(LATEST_MAJOR),
+                        source -> source.path(".github/workflows/ci.yml")
+                )
         );
     }
 
     @Test
     void upgradesActionsInCompositeActionDefinitions() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              runs:
-                using: composite
-                steps:
-                  - uses: actions/checkout@v1
-                  - uses: actions/checkout@%s
-              """.formatted(LATEST_MAJOR),
-            """
-              runs:
-                using: composite
-                steps:
-                  - uses: actions/checkout@%s
-                  - uses: actions/checkout@%s
-              """.formatted(LATEST_MAJOR, LATEST_MAJOR),
-            source -> source.path(".github/actions/build/action.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                runs:
+                                  using: composite
+                                  steps:
+                                    - uses: actions/checkout@v1
+                                    - uses: actions/checkout@%s
+                                """.formatted(LATEST_MAJOR),
+                        """
+                                runs:
+                                  using: composite
+                                  steps:
+                                    - uses: actions/checkout@%s
+                                    - uses: actions/checkout@%s
+                                """.formatted(LATEST_MAJOR, LATEST_MAJOR),
+                        source -> source.path(".github/actions/build/action.yml")
+                )
         );
     }
 
     @Test
     void ignoresNonWorkflowNonActionFiles() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: actions/checkout@v1
-              """,
-            source -> source.path("not-a-workflow.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: actions/checkout@v1
+                                """,
+                        source -> source.path("not-a-workflow.yml")
+                )
         );
     }
 }

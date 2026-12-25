@@ -87,7 +87,8 @@ final class OfficialActionVersions {
      * minor, patch, or commit SHA) and preserving any {@code v} prefix, or {@code null} when the
      * action is unknown, the ref is not an upgradeable version, or it is already up to date.
      */
-    @Nullable String upgrade(String actionPath, String currentRef) {
+    @Nullable
+    String upgrade(String actionPath, String currentRef) {
         Versions versions = byAction.get(actionPath);
         if (versions == null) {
             return null;
@@ -125,9 +126,13 @@ final class OfficialActionVersions {
     }
 
     private static final class Versions {
-        @Nullable String major;
-        @Nullable String majorSha;
-        @Nullable String minor;
-        @Nullable String patch;
+        @Nullable
+        String major;
+        @Nullable
+        String majorSha;
+        @Nullable
+        String minor;
+        @Nullable
+        String patch;
     }
 }

@@ -47,10 +47,10 @@ public class SetupPythonToUv extends Recipe {
 
     @Option(displayName = "Transform pip commands",
             description = "Whether to transform `pip install` commands to `uv` equivalents:\n" +
-                         "- `pip install -r requirements.txt` → `uv sync`\n" +
-                         "- `pip install .` → `uv sync`\n" +
-                         "- `python -m pytest` → `uv run pytest`\n\n" +
-                         "When disabled, only the action itself is replaced. Defaults to `true`.",
+                    "- `pip install -r requirements.txt` → `uv sync`\n" +
+                    "- `pip install .` → `uv sync`\n" +
+                    "- `python -m pytest` → `uv run pytest`\n\n" +
+                    "When disabled, only the action itself is replaced. Defaults to `true`.",
             example = "true",
             required = false)
     @Nullable
@@ -58,8 +58,8 @@ public class SetupPythonToUv extends Recipe {
 
     @Option(displayName = "Enable cache",
             description = "Whether to automatically convert `cache: 'pip'` to `enable-cache: 'true'` " +
-                         "for UV's built-in caching. When disabled, cache settings are left unchanged. " +
-                         "Defaults to `true`.",
+                    "for UV's built-in caching. When disabled, cache settings are left unchanged. " +
+                    "Defaults to `true`.",
             example = "true",
             required = false)
     @Nullable
@@ -68,35 +68,35 @@ public class SetupPythonToUv extends Recipe {
     String displayName = "Replace `actions/setup-python` with `astral-sh/setup-uv`";
 
     String description = "Replace `actions/setup-python` action with `astral-sh/setup-uv` action for faster Python " +
-               "environment setup and dependency management.\n\n" +
-               "**Benefits of UV:**\n" +
-               " - Significantly faster package installation and environment setup\n" +
-               " - Built-in dependency resolution and locking\n" +
-               " - Integrated caching for improved CI performance\n" +
-               " - Drop-in replacement for pip workflows\n\n" +
-               "**Transformations applied:**\n" +
-               " - `actions/setup-python@v5` → `astral-sh/setup-uv@v6`\n" +
-               " - `cache: 'pip'` → `enable-cache: 'true'`\n" +
-               " - `pip install -r requirements.txt` → `uv sync` (configurable strategy)\n" +
-               " - `python -m <module>` → `uv run <module>`\n" +
-               " - Removes unnecessary `pip install --upgrade pip` steps\n\n" +
-               "**Sync strategies:**\n" +
-               " - `basic`: Basic synchronization (`uv sync`)\n" +
-               " - `locked`: Use locked dependencies (`uv sync --locked`)\n" +
-               " - `full`: Install all extras and dev dependencies (`uv sync --all-extras --dev`)\n\n" +
-               "See the [UV GitHub integration guide](https://docs.astral.sh/uv/guides/integration/github/) for more details.";
+            "environment setup and dependency management.\n\n" +
+            "**Benefits of UV:**\n" +
+            " - Significantly faster package installation and environment setup\n" +
+            " - Built-in dependency resolution and locking\n" +
+            " - Integrated caching for improved CI performance\n" +
+            " - Drop-in replacement for pip workflows\n\n" +
+            "**Transformations applied:**\n" +
+            " - `actions/setup-python@v5` → `astral-sh/setup-uv@v6`\n" +
+            " - `cache: 'pip'` → `enable-cache: 'true'`\n" +
+            " - `pip install -r requirements.txt` → `uv sync` (configurable strategy)\n" +
+            " - `python -m <module>` → `uv run <module>`\n" +
+            " - Removes unnecessary `pip install --upgrade pip` steps\n\n" +
+            "**Sync strategies:**\n" +
+            " - `basic`: Basic synchronization (`uv sync`)\n" +
+            " - `locked`: Use locked dependencies (`uv sync --locked`)\n" +
+            " - `full`: Install all extras and dev dependencies (`uv sync --all-extras --dev`)\n\n" +
+            "See the [UV GitHub integration guide](https://docs.astral.sh/uv/guides/integration/github/) for more details.";
 
-    Duration estimatedEffortPerOccurrence = Duration.ofMinutes( 5 );
+    Duration estimatedEffortPerOccurrence = Duration.ofMinutes(5);
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(
                 new IsGitHubActionsFile(),
                 new SetupPythonToUvVisitor(
-                    uvVersion != null ? uvVersion : "v6",
-                    mapSyncStrategy(syncStrategy != null ? syncStrategy : "basic"),
-                    transformPipCommands != null ? transformPipCommands : true,
-                    enableCache != null ? enableCache : true
+                        uvVersion != null ? uvVersion : "v6",
+                        mapSyncStrategy(syncStrategy != null ? syncStrategy : "basic"),
+                        transformPipCommands != null ? transformPipCommands : true,
+                        enableCache != null ? enableCache : true
                 ));
     }
 
@@ -129,20 +129,20 @@ public class SetupPythonToUv extends Recipe {
         private final boolean enableCache;
 
         @Override
-        public  Yaml.Mapping.@Nullable Entry visitMappingEntry(Yaml.Mapping.Entry entry, ExecutionContext ctx) {
+        public Yaml.Mapping.@Nullable Entry visitMappingEntry(Yaml.Mapping.Entry entry, ExecutionContext ctx) {
             if ("uses".equals(entry.getKey().getValue()) &&
-                entry.getValue() instanceof Yaml.Scalar &&
-                SETUP_PYTHON_PATTERN.matcher(((Yaml.Scalar) entry.getValue()).getValue()).matches()) {
+                    entry.getValue() instanceof Yaml.Scalar &&
+                    SETUP_PYTHON_PATTERN.matcher(((Yaml.Scalar) entry.getValue()).getValue()).matches()) {
 
                 return entry.withValue(((Yaml.Scalar) entry.getValue()).withValue("astral-sh/setup-uv@" + uvVersion));
             }
 
             if (enableCache && "cache".equals(entry.getKey().getValue()) &&
-                entry.getValue() instanceof Yaml.Scalar &&
-                "pip".equals(((Yaml.Scalar) entry.getValue()).getValue())) {
+                    entry.getValue() instanceof Yaml.Scalar &&
+                    "pip".equals(((Yaml.Scalar) entry.getValue()).getValue())) {
 
                 return entry.withKey(((Yaml.Scalar) entry.getKey()).withValue("enable-cache"))
-                           .withValue(((Yaml.Scalar) entry.getValue()).withValue("true"));
+                        .withValue(((Yaml.Scalar) entry.getValue()).withValue("true"));
             }
 
             if ("cache-dependency-path".equals(entry.getKey().getValue())) {
@@ -156,13 +156,13 @@ public class SetupPythonToUv extends Recipe {
                     Yaml.Mapping stepMapping = (Yaml.Mapping) stepMappingCursor.getValue();
 
                     boolean hasSetupPython = stepMapping.getEntries().stream()
-                        .anyMatch(e -> {
-                            if ("uses".equals(e.getKey().getValue()) && e.getValue() instanceof Yaml.Scalar) {
-                                String value = ((Yaml.Scalar) e.getValue()).getValue();
-                                return value.startsWith("actions/setup-python");
-                            }
-                            return false;
-                        });
+                            .anyMatch(e -> {
+                                if ("uses".equals(e.getKey().getValue()) && e.getValue() instanceof Yaml.Scalar) {
+                                    String value = ((Yaml.Scalar) e.getValue()).getValue();
+                                    return value.startsWith("actions/setup-python");
+                                }
+                                return false;
+                            });
 
                     if (hasSetupPython) {
                         return null;
@@ -195,13 +195,13 @@ public class SetupPythonToUv extends Recipe {
         }
 
         @Override
-        public  Yaml.Sequence.@Nullable Entry visitSequenceEntry(Yaml.Sequence.Entry entry, ExecutionContext ctx) {
+        public Yaml.Sequence.@Nullable Entry visitSequenceEntry(Yaml.Sequence.Entry entry, ExecutionContext ctx) {
             if (transformPipCommands && entry.getBlock() instanceof Yaml.Mapping) {
                 Yaml.Mapping mapping = (Yaml.Mapping) entry.getBlock();
 
                 for (Yaml.Mapping.Entry mappingEntry : mapping.getEntries()) {
                     if ("run".equals(mappingEntry.getKey().getValue()) &&
-                        mappingEntry.getValue() instanceof Yaml.Scalar) {
+                            mappingEntry.getValue() instanceof Yaml.Scalar) {
 
                         String runCommand = ((Yaml.Scalar) mappingEntry.getValue()).getValue();
 

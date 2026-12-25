@@ -33,60 +33,60 @@ class SetupJavaAdoptOpenj9ToSemeruTest implements RewriteTest {
     @Test
     void actionsSetupJavaAdoptOpenJDKToTemurin() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: actions/checkout@v2
-                      with:
-                        fetch-depth: 0
-                    - name: set-up-jdk-0
-                      uses: actions/setup-java@v2.3.0
-                      with:
-                        distribution: "adopt"
-                        java-version: "11"
-                    - name: set-up-jdk-1
-                      uses: actions/setup-java@v2.3.0
-                      with:
-                        distribution: "adopt-hotspot"
-                        java-version: "11"
-                    - name: set-up-jdk-2
-                      uses: actions/setup-java@v2.3.0
-                      with:
-                        distribution: "adopt-openj9"
-                        java-version: "11"
-                    - name: build
-                      run: ./gradlew build test
-              """,
-            """
-              jobs:
-                build:
-                  steps:
-                    - uses: actions/checkout@v2
-                      with:
-                        fetch-depth: 0
-                    - name: set-up-jdk-0
-                      uses: actions/setup-java@v2.3.0
-                      with:
-                        distribution: "adopt"
-                        java-version: "11"
-                    - name: set-up-jdk-1
-                      uses: actions/setup-java@v2.3.0
-                      with:
-                        distribution: "adopt-hotspot"
-                        java-version: "11"
-                    - name: set-up-jdk-2
-                      uses: actions/setup-java@v2.3.0
-                      with:
-                        distribution: "semeru"
-                        java-version: "11"
-                    - name: build
-                      run: ./gradlew build test
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: actions/checkout@v2
+                                        with:
+                                          fetch-depth: 0
+                                      - name: set-up-jdk-0
+                                        uses: actions/setup-java@v2.3.0
+                                        with:
+                                          distribution: "adopt"
+                                          java-version: "11"
+                                      - name: set-up-jdk-1
+                                        uses: actions/setup-java@v2.3.0
+                                        with:
+                                          distribution: "adopt-hotspot"
+                                          java-version: "11"
+                                      - name: set-up-jdk-2
+                                        uses: actions/setup-java@v2.3.0
+                                        with:
+                                          distribution: "adopt-openj9"
+                                          java-version: "11"
+                                      - name: build
+                                        run: ./gradlew build test
+                                """,
+                        """
+                                jobs:
+                                  build:
+                                    steps:
+                                      - uses: actions/checkout@v2
+                                        with:
+                                          fetch-depth: 0
+                                      - name: set-up-jdk-0
+                                        uses: actions/setup-java@v2.3.0
+                                        with:
+                                          distribution: "adopt"
+                                          java-version: "11"
+                                      - name: set-up-jdk-1
+                                        uses: actions/setup-java@v2.3.0
+                                        with:
+                                          distribution: "adopt-hotspot"
+                                          java-version: "11"
+                                      - name: set-up-jdk-2
+                                        uses: actions/setup-java@v2.3.0
+                                        with:
+                                          distribution: "semeru"
+                                          java-version: "11"
+                                      - name: build
+                                        run: ./gradlew build test
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 }

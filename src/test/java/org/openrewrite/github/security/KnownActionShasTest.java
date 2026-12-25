@@ -34,21 +34,21 @@ class KnownActionShasTest {
     void entriesAreWellFormed() {
         assertThat(KNOWN_SHAS.size()).isGreaterThan(10_000);
         assertThat(KNOWN_SHAS.keySet())
-          .filteredOn(key -> !key.matches("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[^@\\s]+)?@\\S+"))
-          .isEmpty();
+                .filteredOn(key -> !key.matches("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[^@\\s]+)?@\\S+"))
+                .isEmpty();
         assertThat(KNOWN_SHAS.values())
-          .filteredOn(sha -> !sha.matches("[0-9a-f]{40}"))
-          .isEmpty();
+                .filteredOn(sha -> !sha.matches("[0-9a-f]{40}"))
+                .isEmpty();
     }
 
     @ParameterizedTest
     @CsvSource({
-      "actions/checkout@v4.2.2, 11bd71901bbe5b1630ceea73d27597364c9af683",
-      "docker/build-push-action@v6.0.0, c382f710d39a5bb4e430307530a720f50c2d3318",
-      "github/codeql-action/init@v3.28.0, 48ab28a6f5dbc2a99bf1e0131198dd8f1df78169",
-      "pypa/gh-action-pypi-publish@v1.12.4, 76f52bc884231f62b9a034ebfe128415bbaabdfc",
-      "bazel-contrib/setup-bazel@0.15.0, 4fd964a13a440a8aeb0be47350db2fc640f19ca8",
-      "ramsey/composer-install@3.0.0, 57532f8be5bda426838819c5ee9afb8af389d51a",
+            "actions/checkout@v4.2.2, 11bd71901bbe5b1630ceea73d27597364c9af683",
+            "docker/build-push-action@v6.0.0, c382f710d39a5bb4e430307530a720f50c2d3318",
+            "github/codeql-action/init@v3.28.0, 48ab28a6f5dbc2a99bf1e0131198dd8f1df78169",
+            "pypa/gh-action-pypi-publish@v1.12.4, 76f52bc884231f62b9a034ebfe128415bbaabdfc",
+            "bazel-contrib/setup-bazel@0.15.0, 4fd964a13a440a8aeb0be47350db2fc640f19ca8",
+            "ramsey/composer-install@3.0.0, 57532f8be5bda426838819c5ee9afb8af389d51a",
     })
     void immutableTagsResolveToTheirCommit(String ref, String sha) {
         assertThat(KNOWN_SHAS.get(ref)).as(ref).isEqualTo(sha);
@@ -56,9 +56,9 @@ class KnownActionShasTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-      "dtolnay/rust-toolchain@stable",
-      "pypa/gh-action-pypi-publish@release/v1",
-      "ramsey/composer-install@v3",
+            "dtolnay/rust-toolchain@stable",
+            "pypa/gh-action-pypi-publish@release/v1",
+            "ramsey/composer-install@v3",
     })
     void branchRefsArePresent(String ref) {
         assertThat(KNOWN_SHAS.get(ref)).as(ref).isNotNull();
@@ -69,9 +69,9 @@ class KnownActionShasTest {
         String major = KNOWN_SHAS.get("actions/checkout@v4");
         assertThat(major).isNotNull();
         assertThat(KNOWN_SHAS.entrySet().stream()
-          .filter(e -> e.getKey().matches("actions/checkout@v4\\.\\d+\\.\\d+"))
-          .map(Map.Entry::getValue)
-          .toList())
-          .contains(major);
+                .filter(e -> e.getKey().matches("actions/checkout@v4\\.\\d+\\.\\d+"))
+                .map(Map.Entry::getValue)
+                .toList())
+                .contains(major);
     }
 }

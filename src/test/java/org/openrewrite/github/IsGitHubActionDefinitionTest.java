@@ -36,61 +36,61 @@ class IsGitHubActionDefinitionTest implements RewriteTest {
     @Test
     void detectCompositeAction() {
         rewriteRun(
-          //language=yml
-          yaml(
-            """
-              runs:
-                using: composite
-                steps:
-                  - uses: actions/checkout@v4
-              """,
-            """
-              runs:
-                using: composite
-                steps:
-                  - uses: actions/checkout@v4
-              """,
-            spec -> spec.path(".github/actions/build/action.yml")
-              .afterRecipe(docs -> assertThat(docs.getMarkers().findFirst(SearchResult.class)).isPresent())
-          )
+                //language=yml
+                yaml(
+                        """
+                                runs:
+                                  using: composite
+                                  steps:
+                                    - uses: actions/checkout@v4
+                                """,
+                        """
+                                runs:
+                                  using: composite
+                                  steps:
+                                    - uses: actions/checkout@v4
+                                """,
+                        spec -> spec.path(".github/actions/build/action.yml")
+                                .afterRecipe(docs -> assertThat(docs.getMarkers().findFirst(SearchResult.class)).isPresent())
+                )
         );
     }
 
     @Test
     void detectYaml() {
         rewriteRun(
-          //language=yml
-          yaml(
-            """
-              runs:
-                using: composite
-              """,
-            """
-              runs:
-                using: composite
-              """,
-            spec -> spec.path(".github/actions/build/action.yaml")
-              .afterRecipe(docs -> assertThat(docs.getMarkers().findFirst(SearchResult.class)).isPresent())
-          )
+                //language=yml
+                yaml(
+                        """
+                                runs:
+                                  using: composite
+                                """,
+                        """
+                                runs:
+                                  using: composite
+                                """,
+                        spec -> spec.path(".github/actions/build/action.yaml")
+                                .afterRecipe(docs -> assertThat(docs.getMarkers().findFirst(SearchResult.class)).isPresent())
+                )
         );
     }
 
     @Test
     void detectAtRepositoryRoot() {
         rewriteRun(
-          //language=yml
-          yaml(
-            """
-              runs:
-                using: composite
-              """,
-            """
-              runs:
-                using: composite
-              """,
-            spec -> spec.path("action.yml")
-              .afterRecipe(docs -> assertThat(docs.getMarkers().findFirst(SearchResult.class)).isPresent())
-          )
+                //language=yml
+                yaml(
+                        """
+                                runs:
+                                  using: composite
+                                """,
+                        """
+                                runs:
+                                  using: composite
+                                """,
+                        spec -> spec.path("action.yml")
+                                .afterRecipe(docs -> assertThat(docs.getMarkers().findFirst(SearchResult.class)).isPresent())
+                )
         );
     }
 
@@ -99,15 +99,15 @@ class IsGitHubActionDefinitionTest implements RewriteTest {
         @Test
         void wrongFileName() {
             rewriteRun(
-              //language=yml
-              yaml(
-                """
-                  runs:
-                    using: composite
-                  """,
-                spec -> spec.path(".github/actions/build/composite.yml")
-                  .afterRecipe(docs -> assertThat(docs.getMarkers().findFirst(SearchResult.class)).isEmpty())
-              )
+                    //language=yml
+                    yaml(
+                            """
+                                    runs:
+                                      using: composite
+                                    """,
+                            spec -> spec.path(".github/actions/build/composite.yml")
+                                    .afterRecipe(docs -> assertThat(docs.getMarkers().findFirst(SearchResult.class)).isEmpty())
+                    )
             );
         }
     }
