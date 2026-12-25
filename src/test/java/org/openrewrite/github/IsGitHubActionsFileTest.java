@@ -35,63 +35,63 @@ class IsGitHubActionsFileTest implements RewriteTest {
     @Test
     void detectCompositeAction() {
         rewriteRun(
-          //language=yml
-          yaml(
-            """
-              runs:
-                using: composite
-                steps:
-                  - uses: actions/checkout@v4
-              """,
-            """
-              runs:
-                using: composite
-                steps:
-                  - uses: actions/checkout@v4
-              """,
-            spec -> spec.path(".github/actions/build/action.yml")
-              .afterRecipe(docs -> assertThat(docs.getMarkers().findFirst(SearchResult.class)).isPresent())
-          )
+                //language=yml
+                yaml(
+                        """
+                                runs:
+                                  using: composite
+                                  steps:
+                                    - uses: actions/checkout@v4
+                                """,
+                        """
+                                runs:
+                                  using: composite
+                                  steps:
+                                    - uses: actions/checkout@v4
+                                """,
+                        spec -> spec.path(".github/actions/build/action.yml")
+                                .afterRecipe(docs -> assertThat(docs.getMarkers().findFirst(SearchResult.class)).isPresent())
+                )
         );
     }
 
     @Test
     void detectWorkflow() {
         rewriteRun(
-          //language=yml
-          yaml(
-            """
-              on:
-                push:
-                  branches:
-                    - main
-              """,
-            """
-              on:
-                push:
-                  branches:
-                    - main
-              """,
-            spec -> spec.path(".github/workflows/ci.yaml")
-              .afterRecipe(docs -> assertThat(docs.getMarkers().findFirst(SearchResult.class)).isPresent())
-          )
+                //language=yml
+                yaml(
+                        """
+                                on:
+                                  push:
+                                    branches:
+                                      - main
+                                """,
+                        """
+                                on:
+                                  push:
+                                    branches:
+                                      - main
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yaml")
+                                .afterRecipe(docs -> assertThat(docs.getMarkers().findFirst(SearchResult.class)).isPresent())
+                )
         );
     }
 
     @Test
     void notFoundForOtherYamlFiles() {
         rewriteRun(
-          //language=yml
-          yaml(
-            """
-              on:
-                push:
-                  branches:
-                    - main
-              """,
-            spec -> spec.path(".github/workflow/ci.yml")
-              .afterRecipe(docs -> assertThat(docs.getMarkers().findFirst(SearchResult.class)).isEmpty())
-          )
+                //language=yml
+                yaml(
+                        """
+                                on:
+                                  push:
+                                    branches:
+                                      - main
+                                """,
+                        spec -> spec.path(".github/workflow/ci.yml")
+                                .afterRecipe(docs -> assertThat(docs.getMarkers().findFirst(SearchResult.class)).isEmpty())
+                )
         );
     }
 }

@@ -76,7 +76,7 @@ class GitHubShaLookup {
      *                  as its own copy of a repository may lack that commit.
      */
     Result resolve(String repository, String ref, @Nullable String gitHubSha, @Nullable String apiUrl,
-                   @Nullable String token, HttpSender httpSender) {
+            @Nullable String token, HttpSender httpSender) {
         Server server = new Server(normalizeUrl(apiUrl), StringUtils.isBlank(token) ? null : token.trim());
         if (gitHubSha != null && GITHUB_API_URL.equals(server.apiUrl)) {
             return Result.resolved(gitHubSha);
@@ -144,11 +144,11 @@ class GitHubShaLookup {
         while (true) {
             long retryAfter;
             try (HttpSender.Response response = httpSender.get(reference.commitUrl())
-                    .withHeader("Accept", "application/vnd.github.sha")
-                    .withAuthentication("Bearer", server.token)
-                    .withConnectTimeout(TIMEOUT)
-                    .withReadTimeout(TIMEOUT)
-                    .send()) {
+                         .withHeader("Accept", "application/vnd.github.sha")
+                         .withAuthentication("Bearer", server.token)
+                         .withConnectTimeout(TIMEOUT)
+                         .withReadTimeout(TIMEOUT)
+                         .send()) {
                 int code = response.getCode();
                 if (response.isSuccessful()) {
                     String sha = new String(response.getBodyAsBytes(), StandardCharsets.UTF_8).trim();

@@ -30,9 +30,9 @@ public class SelfHostedRunner extends Recipe {
     String displayName = "Find usage of self-hosted runners";
 
     String description = "Find workflows that use `self-hosted` runners, which may have security implications in public repositories " +
-                "due to potential persistence between workflow runs and lack of isolation. Self-hosted runners should be " +
-                "properly secured and ideally ephemeral. " +
-                "Based on [zizmor's `self-hosted-runner` audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/self_hosted_runner.rs).";
+            "due to potential persistence between workflow runs and lack of isolation. Self-hosted runners should be " +
+            "properly secured and ideally ephemeral. " +
+            "Based on [zizmor's `self-hosted-runner` audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/self_hosted_runner.rs).";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

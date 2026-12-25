@@ -34,35 +34,35 @@ class AddMergeGroupTriggerTest implements RewriteTest {
     @Test
     void addsMergeGroupTriggerToPullRequestWorkflow() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on:
-                push:
-                  branches:
-                    - main
-                pull_request:
-                  branches:
-                    - main
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-              """,
-            """
-              on:
-                push:
-                  branches:
-                    - main
-                pull_request:
-                  branches:
-                    - main
-                merge_group:
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-              """,
-            source -> source.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                on:
+                                  push:
+                                    branches:
+                                      - main
+                                  pull_request:
+                                    branches:
+                                      - main
+                                jobs:
+                                  build:
+                                    runs-on: ubuntu-latest
+                                """,
+                        """
+                                on:
+                                  push:
+                                    branches:
+                                      - main
+                                  pull_request:
+                                    branches:
+                                      - main
+                                  merge_group:
+                                jobs:
+                                  build:
+                                    runs-on: ubuntu-latest
+                                """,
+                        source -> source.path(".github/workflows/ci.yml")
+                )
         );
     }
 
@@ -72,45 +72,45 @@ class AddMergeGroupTriggerTest implements RewriteTest {
         @Test
         void leavesWorkflowWithoutPullRequestTriggerUnchanged() {
             rewriteRun(
-              //language=yaml
-              yaml(
-                """
-                  on:
-                    push:
-                      branches:
-                        - main
-                  """,
-                source -> source.path(".github/workflows/ci.yml")
-              )
+                    //language=yaml
+                    yaml(
+                            """
+                                    on:
+                                      push:
+                                        branches:
+                                          - main
+                                    """,
+                            source -> source.path(".github/workflows/ci.yml")
+                    )
             );
         }
 
         @Test
         void leavesExistingMergeGroupTriggerUnchanged() {
             rewriteRun(
-              //language=yaml
-              yaml(
-                """
-                  on:
-                    pull_request:
-                    merge_group:
-                  """,
-                source -> source.path(".github/workflows/ci.yaml")
-              )
+                    //language=yaml
+                    yaml(
+                            """
+                                    on:
+                                      pull_request:
+                                      merge_group:
+                                    """,
+                            source -> source.path(".github/workflows/ci.yaml")
+                    )
             );
         }
 
         @Test
         void leavesNonWorkflowFileUnchanged() {
             rewriteRun(
-              //language=yaml
-              yaml(
-                """
-                  on:
-                    pull_request:
-                  """,
-                source -> source.path("workflow.yml")
-              )
+                    //language=yaml
+                    yaml(
+                            """
+                                    on:
+                                      pull_request:
+                                    """,
+                            source -> source.path("workflow.yml")
+                    )
             );
         }
     }

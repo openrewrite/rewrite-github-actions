@@ -105,7 +105,7 @@ public class UpgradeOfficialGitHubActions extends ScanningRecipe<UpgradeOfficial
 
     private static Map<String, String> loadKnownShas() {
         try (InputStream is = UpgradeOfficialGitHubActions.class
-                .getResourceAsStream("/META-INF/rewrite/known-action-shas.properties")) {
+                     .getResourceAsStream("/META-INF/rewrite/known-action-shas.properties")) {
             if (is != null) {
                 Properties props = new Properties();
                 props.load(is);

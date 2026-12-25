@@ -27,195 +27,195 @@ class AddDependabotOpenPullRequestsLimitTest implements RewriteTest {
     @Test
     void addLimitToEveryUpdateEntry() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotOpenPullRequestsLimit(10, null)),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: github-actions
-                  directory: /
-                  schedule:
-                    interval: daily
-                - package-ecosystem: gradle
-                  directory: /
-                  schedule:
-                    interval: weekly
-              """,
-            """
-              version: 2
-              updates:
-                - package-ecosystem: github-actions
-                  directory: /
-                  schedule:
-                    interval: daily
-                  open-pull-requests-limit: 10
-                - package-ecosystem: gradle
-                  directory: /
-                  schedule:
-                    interval: weekly
-                  open-pull-requests-limit: 10
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          )
+                spec -> spec.recipe(new AddDependabotOpenPullRequestsLimit(10, null)),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: github-actions
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                  - package-ecosystem: gradle
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                """,
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: github-actions
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                    open-pull-requests-limit: 10
+                                  - package-ecosystem: gradle
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                    open-pull-requests-limit: 10
+                                """,
+                        spec -> spec.path(".github/dependabot.yml")
+                )
         );
     }
 
     @Test
     void replacesExistingLimit() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotOpenPullRequestsLimit(3, null)),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: gradle
-                  directory: /
-                  schedule:
-                    interval: weekly
-                  open-pull-requests-limit: 10
-              """,
-            """
-              version: 2
-              updates:
-                - package-ecosystem: gradle
-                  directory: /
-                  schedule:
-                    interval: weekly
-                  open-pull-requests-limit: 3
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          )
+                spec -> spec.recipe(new AddDependabotOpenPullRequestsLimit(3, null)),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: gradle
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                    open-pull-requests-limit: 10
+                                """,
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: gradle
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                    open-pull-requests-limit: 3
+                                """,
+                        spec -> spec.path(".github/dependabot.yml")
+                )
         );
     }
 
     @Test
     void limitAlreadySet() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotOpenPullRequestsLimit(5, null)),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: gradle
-                  directory: /
-                  schedule:
-                    interval: weekly
-                  open-pull-requests-limit: 5
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          )
+                spec -> spec.recipe(new AddDependabotOpenPullRequestsLimit(5, null)),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: gradle
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                    open-pull-requests-limit: 5
+                                """,
+                        spec -> spec.path(".github/dependabot.yml")
+                )
         );
     }
 
     @Test
     void zeroDisablesVersionUpdates() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotOpenPullRequestsLimit(0, null)),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: daily
-              """,
-            """
-              version: 2
-              updates:
-                - package-ecosystem: npm
-                  directory: /
-                  schedule:
-                    interval: daily
-                  open-pull-requests-limit: 0
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          )
+                spec -> spec.recipe(new AddDependabotOpenPullRequestsLimit(0, null)),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                """,
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: npm
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                    open-pull-requests-limit: 0
+                                """,
+                        spec -> spec.path(".github/dependabot.yml")
+                )
         );
     }
 
     @Test
     void onlyMatchingPackageEcosystem() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotOpenPullRequestsLimit(0, "gradle")),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: github-actions
-                  directory: /
-                  schedule:
-                    interval: daily
-                - package-ecosystem: gradle
-                  directory: /
-                  schedule:
-                    interval: weekly
-              """,
-            """
-              version: 2
-              updates:
-                - package-ecosystem: github-actions
-                  directory: /
-                  schedule:
-                    interval: daily
-                - package-ecosystem: gradle
-                  directory: /
-                  schedule:
-                    interval: weekly
-                  open-pull-requests-limit: 0
-              """,
-            spec -> spec.path(".github/dependabot.yml")
-          )
+                spec -> spec.recipe(new AddDependabotOpenPullRequestsLimit(0, "gradle")),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: github-actions
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                  - package-ecosystem: gradle
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                """,
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: github-actions
+                                    directory: /
+                                    schedule:
+                                      interval: daily
+                                  - package-ecosystem: gradle
+                                    directory: /
+                                    schedule:
+                                      interval: weekly
+                                    open-pull-requests-limit: 0
+                                """,
+                        spec -> spec.path(".github/dependabot.yml")
+                )
         );
     }
 
     @Test
     void worksWithDependabotYamlExtension() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotOpenPullRequestsLimit(20, null)),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: pip
-                  directory: /
-                  schedule:
-                    interval: monthly
-              """,
-            """
-              version: 2
-              updates:
-                - package-ecosystem: pip
-                  directory: /
-                  schedule:
-                    interval: monthly
-                  open-pull-requests-limit: 20
-              """,
-            spec -> spec.path(".github/dependabot.yaml")
-          )
+                spec -> spec.recipe(new AddDependabotOpenPullRequestsLimit(20, null)),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: pip
+                                    directory: /
+                                    schedule:
+                                      interval: monthly
+                                """,
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: pip
+                                    directory: /
+                                    schedule:
+                                      interval: monthly
+                                    open-pull-requests-limit: 20
+                                """,
+                        spec -> spec.path(".github/dependabot.yaml")
+                )
         );
     }
 
     @Test
     void otherDependabotFilesAreIgnored() {
         rewriteRun(
-          spec -> spec.recipe(new AddDependabotOpenPullRequestsLimit(10, null)),
-          //language=yaml
-          yaml(
-            """
-              version: 2
-              updates:
-                - package-ecosystem: gradle
-                  directory: /
-              """,
-            spec -> spec.path("config/dependabot.yml")
-          )
+                spec -> spec.recipe(new AddDependabotOpenPullRequestsLimit(10, null)),
+                //language=yaml
+                yaml(
+                        """
+                                version: 2
+                                updates:
+                                  - package-ecosystem: gradle
+                                    directory: /
+                                """,
+                        spec -> spec.path("config/dependabot.yml")
+                )
         );
     }
 }

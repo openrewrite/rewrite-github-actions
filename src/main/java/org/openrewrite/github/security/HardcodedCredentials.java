@@ -37,8 +37,8 @@ public class HardcodedCredentials extends Recipe {
     String displayName = "Find hardcoded container credentials";
 
     String description = "Detects hardcoded credentials in GitHub Actions container configurations. " +
-                "Container registry passwords should use secrets instead of hardcoded values. " +
-                "Based on [zizmor's hardcoded-container-credentials audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/hardcoded_container_credentials.rs).";
+            "Container registry passwords should use secrets instead of hardcoded values. " +
+            "Based on [zizmor's hardcoded-container-credentials audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/hardcoded_container_credentials.rs).";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

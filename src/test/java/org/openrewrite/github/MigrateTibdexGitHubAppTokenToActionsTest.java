@@ -32,83 +32,83 @@ class MigrateTibdexGitHubAppTokenToActionsTest implements RewriteTest {
     @Test
     void migratesActionAndRenamesInputs() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                token:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - id: create_token
-                      uses: tibdex/github-app-token@v2
-                      with:
-                        app_id: ${{ secrets.APP_ID }}
-                        private_key: ${{ secrets.APP_PRIVATE_KEY }}
-              """,
-            """
-              jobs:
-                token:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - id: create_token
-                      uses: actions/create-github-app-token@v3
-                      with:
-                        app-id: ${{ secrets.APP_ID }}
-                        private-key: ${{ secrets.APP_PRIVATE_KEY }}
-              """,
-            source -> source.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  token:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - id: create_token
+                                        uses: tibdex/github-app-token@v2
+                                        with:
+                                          app_id: ${{ secrets.APP_ID }}
+                                          private_key: ${{ secrets.APP_PRIVATE_KEY }}
+                                """,
+                        """
+                                jobs:
+                                  token:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - id: create_token
+                                        uses: actions/create-github-app-token@v3
+                                        with:
+                                          app-id: ${{ secrets.APP_ID }}
+                                          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+                                """,
+                        source -> source.path(".github/workflows/ci.yml")
+                )
         );
     }
 
     @Test
     void renamesGitHubApiUrlForEnterpriseServer() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                token:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: tibdex/github-app-token@v2
-                      with:
-                        app_id: ${{ secrets.APP_ID }}
-                        private_key: ${{ secrets.APP_PRIVATE_KEY }}
-                        github_api_url: ${{ github.api_url }}
-              """,
-            """
-              jobs:
-                token:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/create-github-app-token@v3
-                      with:
-                        app-id: ${{ secrets.APP_ID }}
-                        private-key: ${{ secrets.APP_PRIVATE_KEY }}
-                        github-api-url: ${{ github.api_url }}
-              """,
-            source -> source.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  token:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: tibdex/github-app-token@v2
+                                        with:
+                                          app_id: ${{ secrets.APP_ID }}
+                                          private_key: ${{ secrets.APP_PRIVATE_KEY }}
+                                          github_api_url: ${{ github.api_url }}
+                                """,
+                        """
+                                jobs:
+                                  token:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/create-github-app-token@v3
+                                        with:
+                                          app-id: ${{ secrets.APP_ID }}
+                                          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+                                          github-api-url: ${{ github.api_url }}
+                                """,
+                        source -> source.path(".github/workflows/ci.yml")
+                )
         );
     }
 
     @Test
     void leavesUnrelatedActionsUnchanged() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-                      with:
-                        token: ${{ secrets.GITHUB_TOKEN }}
-              """,
-            source -> source.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/checkout@v4
+                                        with:
+                                          token: ${{ secrets.GITHUB_TOKEN }}
+                                """,
+                        source -> source.path(".github/workflows/ci.yml")
+                )
         );
     }
 }

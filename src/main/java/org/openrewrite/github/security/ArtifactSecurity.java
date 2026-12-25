@@ -61,9 +61,9 @@ public class ArtifactSecurity extends Recipe {
     String displayName = "Find credential persistence through GitHub Actions artifacts";
 
     String description = "Find workflows that may persist credentials through artifact uploads. This occurs when checkout " +
-                "actions don't disable credential persistence and upload actions include sensitive paths that may " +
-                "contain credentials, SSH keys, or configuration files. " +
-                "Based on [zizmor's `artipacked` audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/artipacked.rs).";
+            "actions don't disable credential persistence and upload actions include sensitive paths that may " +
+            "contain credentials, SSH keys, or configuration files. " +
+            "Based on [zizmor's `artipacked` audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/artipacked.rs).";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
@@ -199,7 +199,7 @@ public class ArtifactSecurity extends Recipe {
                 @Override
                 public Yaml.Mapping.Entry visitMappingEntry(Yaml.Mapping.Entry entry, Void ctx) {
                     if ("uses".equals(entry.getKey().getValue()) &&
-                        entry.getValue() instanceof Yaml.Scalar) {
+                            entry.getValue() instanceof Yaml.Scalar) {
                         String usesValue = ((Yaml.Scalar) entry.getValue()).getValue();
                         if (usesValue.startsWith("actions/upload-artifact")) {
                             found.set(true);

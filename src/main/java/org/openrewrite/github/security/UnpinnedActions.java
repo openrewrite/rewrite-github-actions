@@ -41,9 +41,9 @@ public class UnpinnedActions extends Recipe {
     String displayName = "Pin GitHub Actions to specific commits";
 
     String description = "Pin GitHub Actions to specific commit SHAs for security and reproducibility. " +
-                "Actions pinned to tags or branches can be changed by the action author, " +
-                "while SHA pins are immutable. " +
-                "Based on [zizmor's unpinned-uses audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/unpinned_uses.rs).";
+            "Actions pinned to tags or branches can be changed by the action author, " +
+            "while SHA pins are immutable. " +
+            "Based on [zizmor's unpinned-uses audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/unpinned_uses.rs).";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

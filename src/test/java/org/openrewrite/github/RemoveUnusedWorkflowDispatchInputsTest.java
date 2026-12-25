@@ -33,183 +33,183 @@ class RemoveUnusedWorkflowDispatchInputsTest implements RewriteTest {
     @Test
     void removeUnusedInputs() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              name: Test Workflow
-              on:
-                workflow_dispatch:
-                  inputs:
-                    used-input:
-                      description: 'This input is used'
-                      required: true
-                    unused_input:
-                      description: 'This input is not used anywhere'
-                      required: false
-                    anotherUnusedInput:
-                      description: 'Also not used'
-                      default: 'default-value'
-                    usedInGithubActionSyntax:
-                      description: 'Used in Github Action syntax'
+                //language=yaml
+                yaml(
+                        """
+                                name: Test Workflow
+                                on:
+                                  workflow_dispatch:
+                                    inputs:
+                                      used-input:
+                                        description: 'This input is used'
+                                        required: true
+                                      unused_input:
+                                        description: 'This input is not used anywhere'
+                                        required: false
+                                      anotherUnusedInput:
+                                        description: 'Also not used'
+                                        default: 'default-value'
+                                      usedInGithubActionSyntax:
+                                        description: 'Used in Github Action syntax'
 
-              jobs:
-                test-job:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - name: Use input
-                      run: echo "Used input - ${{ github.event.inputs.used-input }}"
-                    - name: Another step
-                      run: echo "Just a step without input reference"
-                    - name: Step 3
-                      if: inputs . usedInGithubActionSyntax == 'true'
-                      run: echo "Conditional step"
-              """,
-            """
-              name: Test Workflow
-              on:
-                workflow_dispatch:
-                  inputs:
-                    used-input:
-                      description: 'This input is used'
-                      required: true
-                    usedInGithubActionSyntax:
-                      description: 'Used in Github Action syntax'
+                                jobs:
+                                  test-job:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - name: Use input
+                                        run: echo "Used input - ${{ github.event.inputs.used-input }}"
+                                      - name: Another step
+                                        run: echo "Just a step without input reference"
+                                      - name: Step 3
+                                        if: inputs . usedInGithubActionSyntax == 'true'
+                                        run: echo "Conditional step"
+                                """,
+                        """
+                                name: Test Workflow
+                                on:
+                                  workflow_dispatch:
+                                    inputs:
+                                      used-input:
+                                        description: 'This input is used'
+                                        required: true
+                                      usedInGithubActionSyntax:
+                                        description: 'Used in Github Action syntax'
 
-              jobs:
-                test-job:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - name: Use input
-                      run: echo "Used input - ${{ github.event.inputs.used-input }}"
-                    - name: Another step
-                      run: echo "Just a step without input reference"
-                    - name: Step 3
-                      if: inputs . usedInGithubActionSyntax == 'true'
-                      run: echo "Conditional step"
-              """,
-            spec -> spec.path(".github/workflows/test.yml")
-          )
+                                jobs:
+                                  test-job:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - name: Use input
+                                        run: echo "Used input - ${{ github.event.inputs.used-input }}"
+                                      - name: Another step
+                                        run: echo "Just a step without input reference"
+                                      - name: Step 3
+                                        if: inputs . usedInGithubActionSyntax == 'true'
+                                        run: echo "Conditional step"
+                                """,
+                        spec -> spec.path(".github/workflows/test.yml")
+                )
         );
     }
 
     @Test
     void handleMultilineStringsWithInputReferences() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on:
-                workflow_dispatch:
-                  inputs:
-                    usedInScript436:
-                      description: 'Used in multiline script'
-                    alsoUsedInScript:
-                      description: 'Also used in multiline script'
-                    unusedInput:
-                      description: 'Not referenced'
+                //language=yaml
+                yaml(
+                        """
+                                on:
+                                  workflow_dispatch:
+                                    inputs:
+                                      usedInScript436:
+                                        description: 'Used in multiline script'
+                                      alsoUsedInScript:
+                                        description: 'Also used in multiline script'
+                                      unusedInput:
+                                        description: 'Not referenced'
 
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - run: |
-                        echo "Starting deployment"
-                        echo "Input value: ${{ github.event.inputs.usedInScript436 }}"
-                        echo "Another input value: ${{ github.event.inputs.alsoUsedInScript }}"
-                        echo "Done"
-              """,
-            """
-              on:
-                workflow_dispatch:
-                  inputs:
-                    usedInScript436:
-                      description: 'Used in multiline script'
-                    alsoUsedInScript:
-                      description: 'Also used in multiline script'
+                                jobs:
+                                  test:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - run: |
+                                          echo "Starting deployment"
+                                          echo "Input value: ${{ github.event.inputs.usedInScript436 }}"
+                                          echo "Another input value: ${{ github.event.inputs.alsoUsedInScript }}"
+                                          echo "Done"
+                                """,
+                        """
+                                on:
+                                  workflow_dispatch:
+                                    inputs:
+                                      usedInScript436:
+                                        description: 'Used in multiline script'
+                                      alsoUsedInScript:
+                                        description: 'Also used in multiline script'
 
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - run: |
-                        echo "Starting deployment"
-                        echo "Input value: ${{ github.event.inputs.usedInScript436 }}"
-                        echo "Another input value: ${{ github.event.inputs.alsoUsedInScript }}"
-                        echo "Done"
-              """,
-            spec -> spec.path(".github/workflows/deploy.yml")
-          )
+                                jobs:
+                                  test:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - run: |
+                                          echo "Starting deployment"
+                                          echo "Input value: ${{ github.event.inputs.usedInScript436 }}"
+                                          echo "Another input value: ${{ github.event.inputs.alsoUsedInScript }}"
+                                          echo "Done"
+                                """,
+                        spec -> spec.path(".github/workflows/deploy.yml")
+                )
         );
     }
 
     @Test
     void handleNoInputs() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on:
-                push:
-                  branches: [main]
-                workflow_dispatch:
+                //language=yaml
+                yaml(
+                        """
+                                on:
+                                  push:
+                                    branches: [main]
+                                  workflow_dispatch:
 
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - run: echo "No inputs"
-              """,
-            spec -> spec.path(".github/workflows/simple.yml")
-          )
+                                jobs:
+                                  test:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - run: echo "No inputs"
+                                """,
+                        spec -> spec.path(".github/workflows/simple.yml")
+                )
         );
     }
 
     @Test
     void removeAllInputsWhenNoneUsed() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on:
-                workflow_dispatch:
-                  inputs:
-                    unused1:
-                      description: 'Not used'
-                    unused2:
-                      description: 'Also not used'
+                //language=yaml
+                yaml(
+                        """
+                                on:
+                                  workflow_dispatch:
+                                    inputs:
+                                      unused1:
+                                        description: 'Not used'
+                                      unused2:
+                                        description: 'Also not used'
 
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - run: echo "No input usage"
-              """,
-            """
-              on:
-                workflow_dispatch: {}
+                                jobs:
+                                  test:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - run: echo "No input usage"
+                                """,
+                        """
+                                on:
+                                  workflow_dispatch: {}
 
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - run: echo "No input usage"
-              """,
-            spec -> spec.path(".github/workflows/unused.yml")
-          )
+                                jobs:
+                                  test:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - run: echo "No input usage"
+                                """,
+                        spec -> spec.path(".github/workflows/unused.yml")
+                )
         );
     }
 
     @Test
     void doNothingWhenWorkflowDispatchIsEmpty() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on:
-                workflow_dispatch:
-              """,
-            spec -> spec.path(".github/workflows/stub.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                on:
+                                  workflow_dispatch:
+                                """,
+                        spec -> spec.path(".github/workflows/stub.yml")
+                )
         );
     }
 }

@@ -28,36 +28,36 @@ class AddManualTriggerTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(Environment.builder()
-          .scanRuntimeClasspath()
-          .build()
-          .activateRecipes("org.openrewrite.github.AddManualTrigger"));
+                .scanRuntimeClasspath()
+                .build()
+                .activateRecipes("org.openrewrite.github.AddManualTrigger"));
     }
 
     @DocumentExample
     @Test
     void manualTrigger() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on:
-                push:
-                  branches:
-                    - main
-              env:
-                TEST: 'value'
-              """,
-            """
-              on:
-                push:
-                  branches:
-                    - main
-                workflow_dispatch:
-              env:
-                TEST: 'value'
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                on:
+                                  push:
+                                    branches:
+                                      - main
+                                env:
+                                  TEST: 'value'
+                                """,
+                        """
+                                on:
+                                  push:
+                                    branches:
+                                      - main
+                                  workflow_dispatch:
+                                env:
+                                  TEST: 'value'
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 }

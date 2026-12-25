@@ -33,7 +33,7 @@ public class RemoveAllCronTriggers extends Recipe {
     final String description = "Removes all cron triggers from a workflow.";
 
     @Getter
-    final Duration estimatedEffortPerOccurrence = Duration.ofMinutes( 1 );
+    final Duration estimatedEffortPerOccurrence = Duration.ofMinutes(1);
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

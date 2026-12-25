@@ -53,12 +53,12 @@ public class AddDependabotOpenPullRequestsLimit extends Recipe {
     String displayName = "Add `open-pull-requests-limit` to Dependabot configuration";
 
     String description = "Adds an `open-pull-requests-limit` to each update configuration in Dependabot files, " +
-                "and replaces an existing value when it differs. " +
-                "The option caps the number of version update pull requests Dependabot keeps open; " +
-                "setting it to `0` temporarily disables version updates for that `package-ecosystem`. " +
-                "Security update pull requests are not subject to this limit and do not count towards it. " +
-                "[The available configuration options for dependabot are listed on GitHub]" +
-                "(https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference#open-pull-requests-limit).";
+            "and replaces an existing value when it differs. " +
+            "The option caps the number of version update pull requests Dependabot keeps open; " +
+            "setting it to `0` temporarily disables version updates for that `package-ecosystem`. " +
+            "Security update pull requests are not subject to this limit and do not count towards it. " +
+            "[The available configuration options for dependabot are listed on GitHub]" +
+            "(https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference#open-pull-requests-limit).";
 
     @Override
     public Set<String> getTags() {

@@ -35,8 +35,8 @@ public class InsecureCommands extends Recipe {
     String displayName = "Find insecure commands configuration";
 
     String description = "Detects when insecure workflow commands are enabled via `ACTIONS_ALLOW_UNSECURE_COMMANDS`. " +
-                "This environment variable enables dangerous workflow commands that can lead to code injection vulnerabilities. " +
-                "Based on [zizmor's insecure-commands audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/insecure_commands.rs).";
+            "This environment variable enables dangerous workflow commands that can lead to code injection vulnerabilities. " +
+            "Based on [zizmor's insecure-commands audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/insecure_commands.rs).";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

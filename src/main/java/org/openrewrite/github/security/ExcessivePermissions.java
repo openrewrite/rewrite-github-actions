@@ -44,9 +44,9 @@ public class ExcessivePermissions extends Recipe {
     String displayName = "Find excessive permissions";
 
     String description = "Find overly broad permissions in GitHub Actions workflows. " +
-                "Flags 'write-all' permissions and excessive write permissions that " +
-                "could be scoped more narrowly for security. " +
-                "Based on [zizmor's excessive-permissions audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/excessive_permissions.rs).";
+            "Flags 'write-all' permissions and excessive write permissions that " +
+            "could be scoped more narrowly for security. " +
+            "Based on [zizmor's excessive-permissions audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/excessive_permissions.rs).";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

@@ -108,13 +108,13 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
     String displayName = "Pin GitHub Actions to commit SHAs";
 
     String description = "Replaces mutable tag or branch references in GitHub Actions `uses:` declarations with " +
-                "immutable commit SHAs. References are looked up in a built-in mapping of well-known actions, then " +
-                "through the GitHub API. Those that can't be resolved are left unchanged and listed in a data " +
-                "table with the reason. By default only third-party actions are pinned; set `pinOfficialActions` " +
-                "to include actions from the `actions` and `github` organizations. To pin only " +
-                "some actions, set `includedActions`.";
+            "immutable commit SHAs. References are looked up in a built-in mapping of well-known actions, then " +
+            "through the GitHub API. Those that can't be resolved are left unchanged and listed in a data " +
+            "table with the reason. By default only third-party actions are pinned; set `pinOfficialActions` " +
+            "to include actions from the `actions` and `github` organizations. To pin only " +
+            "some actions, set `includedActions`.";
 
-    Set<String> tags = unmodifiableSet( new HashSet<>( Arrays.asList( "github", "actions", "security", "supply-chain" ) ) );
+    Set<String> tags = unmodifiableSet(new HashSet<>(Arrays.asList("github", "actions", "security", "supply-chain")));
 
     transient UnresolvedActionShas unresolvedActionShas = new UnresolvedActionShas(this);
 
@@ -343,7 +343,7 @@ public class PinGitHubActionsToSha extends ScanningRecipe<Map<String, String>> {
 
     static Map<String, String> loadKnownShas() {
         try (InputStream is = PinGitHubActionsToSha.class
-                .getResourceAsStream("/META-INF/rewrite/known-action-shas.properties")) {
+                     .getResourceAsStream("/META-INF/rewrite/known-action-shas.properties")) {
             if (is != null) {
                 Properties props = new Properties();
                 props.load(is);

@@ -48,7 +48,7 @@ public class RemoveUnusedWorkflowDispatchInputs extends Recipe {
     final String description = "Remove workflow_dispatch inputs that are not referenced anywhere in the workflow file.";
 
     @Getter
-    final Duration estimatedEffortPerOccurrence = Duration.ofMinutes( 5 );
+    final Duration estimatedEffortPerOccurrence = Duration.ofMinutes(5);
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

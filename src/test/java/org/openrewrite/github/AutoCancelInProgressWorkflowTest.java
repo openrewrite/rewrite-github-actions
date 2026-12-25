@@ -33,71 +33,71 @@ class AutoCancelInProgressWorkflowTest implements RewriteTest {
     @Test
     void addConcurrency() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on:
-                push:
-                  branches:
-                    - main
-              jobs:
-                build:
-                  runs-on: linux
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            """
-              on:
-                push:
-                  branches:
-                    - main
-              concurrency:
-                group: ${{ github.workflow }}-${{ github.ref }}
-                cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-              jobs:
-                build:
-                  runs-on: linux
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                on:
+                                  push:
+                                    branches:
+                                      - main
+                                jobs:
+                                  build:
+                                    runs-on: linux
+                                    steps:
+                                      - uses: actions/checkout@v4
+                                """,
+                        """
+                                on:
+                                  push:
+                                    branches:
+                                      - main
+                                concurrency:
+                                  group: ${{ github.workflow }}-${{ github.ref }}
+                                  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+                                jobs:
+                                  build:
+                                    runs-on: linux
+                                    steps:
+                                      - uses: actions/checkout@v4
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 
     @Test
     void retainExistingConcurrency() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on: push
-              concurrency:
-                group: ${{ github.workflow }}
-                cancel-in-progress: true
-              jobs:
-                build:
-                  runs-on: linux
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                on: push
+                                concurrency:
+                                  group: ${{ github.workflow }}
+                                  cancel-in-progress: true
+                                jobs:
+                                  build:
+                                    runs-on: linux
+                                    steps:
+                                      - uses: actions/checkout@v4
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 
     @Test
     void notAWorkflowFile() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: linux
-              """,
-            spec -> spec.path("src/main/resources/application.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    runs-on: linux
+                                """,
+                        spec -> spec.path("src/main/resources/application.yml")
+                )
         );
     }
 }

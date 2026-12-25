@@ -72,7 +72,7 @@ public class ChangeDependabotScheduleInterval extends Recipe {
 
     @JsonCreator
     public ChangeDependabotScheduleInterval(String packageEcosystem, String interval, @Nullable String day,
-                                            @Nullable String time, @Nullable String timezone) {
+            @Nullable String time, @Nullable String timezone) {
         this.packageEcosystem = packageEcosystem;
         this.interval = interval;
         this.day = day;
@@ -83,8 +83,8 @@ public class ChangeDependabotScheduleInterval extends Recipe {
     String displayName = "Change dependabot schedule interval";
 
     String description = "Change the schedule interval and optionally the day, time, and time zone for a given " +
-                "package-ecosystem in a `dependabot.yml` configuration file. " +
-                "[The available configuration options for dependabot are listed on GitHub](https://docs.github.com/en/code-security/supply-chain-security/keeping-your-dependencies-updated-automatically/configuration-options-for-dependency-updates).";
+            "package-ecosystem in a `dependabot.yml` configuration file. " +
+            "[The available configuration options for dependabot are listed on GitHub](https://docs.github.com/en/code-security/supply-chain-security/keeping-your-dependencies-updated-automatically/configuration-options-for-dependency-updates).";
 
     @Override
     public Set<String> getTags() {
@@ -178,7 +178,7 @@ public class ChangeDependabotScheduleInterval extends Recipe {
             }
 
             private Yaml.Mapping configureSchedule(Yaml.Mapping schedule, ExecutionContext ctx,
-                                                   Cursor scheduleEntryCursor) {
+                    Cursor scheduleEntryCursor) {
                 Yaml.Mapping m = upsert(schedule, "interval", interval, false, ctx, scheduleEntryCursor);
                 if (day != null) {
                     m = upsert(m, "day", day, false, ctx, scheduleEntryCursor);
@@ -193,7 +193,7 @@ public class ChangeDependabotScheduleInterval extends Recipe {
             }
 
             private Yaml.Mapping upsert(Yaml.Mapping schedule, String key, String value, boolean quoted,
-                                        ExecutionContext ctx, Cursor scheduleEntryCursor) {
+                    ExecutionContext ctx, Cursor scheduleEntryCursor) {
                 for (Yaml.Mapping.Entry entry : schedule.getEntries()) {
                     if (key.equals(entry.getKey().getValue())) {
                         if (entry.getValue() instanceof Yaml.Scalar &&
@@ -229,7 +229,7 @@ public class ChangeDependabotScheduleInterval extends Recipe {
             }
 
             private Yaml.Mapping normalizeFlowMapping(Yaml.Mapping mapping, String firstEntryPrefix,
-                                                       ExecutionContext ctx, Cursor parentCursor) {
+                    ExecutionContext ctx, Cursor parentCursor) {
                 if (mapping.getOpeningBracePrefix() == null) {
                     return mapping;
                 }

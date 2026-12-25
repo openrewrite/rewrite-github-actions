@@ -33,110 +33,110 @@ class FindMissingTimeoutTest implements RewriteTest {
     @Test
     void findMissingTimeout() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v2
-                    - name: Run a one-line script
-                      run: echo Hello, world!
-              """,
-            """
-              jobs:
-                ~~(missing: $.jobs.*.timeout-minutes)~~>build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v2
-                    - name: Run a one-line script
-                      run: echo Hello, world!
-              """,
-            spec -> spec.path(".github/workflows/build.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/checkout@v2
+                                      - name: Run a one-line script
+                                        run: echo Hello, world!
+                                """,
+                        """
+                                jobs:
+                                  ~~(missing: $.jobs.*.timeout-minutes)~~>build:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/checkout@v2
+                                      - name: Run a one-line script
+                                        run: echo Hello, world!
+                                """,
+                        spec -> spec.path(".github/workflows/build.yml")
+                )
         );
     }
 
     @Test
     void siblingJobHasTimeout() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v2
-                    - name: Run a one-line script
-                      run: echo Hello, world!
-                package:
-                  runs-on: ubuntu-latest
-                  timeout-minutes: 10
-                  steps:
-                    - uses: actions/checkout@v2
-                    - name: Run a one-line script
-                      run: echo Hello, world!
-              """,
-            """
-              jobs:
-                ~~(missing: $.jobs.*.timeout-minutes)~~>build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v2
-                    - name: Run a one-line script
-                      run: echo Hello, world!
-                package:
-                  runs-on: ubuntu-latest
-                  timeout-minutes: 10
-                  steps:
-                    - uses: actions/checkout@v2
-                    - name: Run a one-line script
-                      run: echo Hello, world!
-              """,
-            spec -> spec.path(".github/workflows/build.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/checkout@v2
+                                      - name: Run a one-line script
+                                        run: echo Hello, world!
+                                  package:
+                                    runs-on: ubuntu-latest
+                                    timeout-minutes: 10
+                                    steps:
+                                      - uses: actions/checkout@v2
+                                      - name: Run a one-line script
+                                        run: echo Hello, world!
+                                """,
+                        """
+                                jobs:
+                                  ~~(missing: $.jobs.*.timeout-minutes)~~>build:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/checkout@v2
+                                      - name: Run a one-line script
+                                        run: echo Hello, world!
+                                  package:
+                                    runs-on: ubuntu-latest
+                                    timeout-minutes: 10
+                                    steps:
+                                      - uses: actions/checkout@v2
+                                      - name: Run a one-line script
+                                        run: echo Hello, world!
+                                """,
+                        spec -> spec.path(".github/workflows/build.yml")
+                )
         );
     }
 
     @Test
     void jobHasTimeout() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  timeout-minutes: 10
-                  steps:
-                    - uses: actions/checkout@v2
-                    - name: Run a one-line script
-                      run: echo Hello, world!
-              """,
-            spec -> spec.path(".github/workflows/build.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    runs-on: ubuntu-latest
+                                    timeout-minutes: 10
+                                    steps:
+                                      - uses: actions/checkout@v2
+                                      - name: Run a one-line script
+                                        run: echo Hello, world!
+                                """,
+                        spec -> spec.path(".github/workflows/build.yml")
+                )
         );
     }
 
     @Test
     void stepHasTimeout() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v2
-                      timeout-minutes: 10
-                    - name: Run a one-line script
-                      run: echo Hello, world!
-              """,
-            spec -> spec.path(".github/workflows/build.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                jobs:
+                                  build:
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/checkout@v2
+                                        timeout-minutes: 10
+                                      - name: Run a one-line script
+                                        run: echo Hello, world!
+                                """,
+                        spec -> spec.path(".github/workflows/build.yml")
+                )
         );
     }
 }

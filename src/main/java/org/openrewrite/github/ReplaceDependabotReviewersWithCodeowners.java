@@ -274,7 +274,7 @@ public class ReplaceDependabotReviewersWithCodeowners extends ScanningRecipe<Rep
             List<String> values = new ArrayList<>();
             for (Yaml.Sequence.Entry entry : ((Yaml.Sequence) block).getEntries()) {
                 String value = scalar(entry.getBlock());
-                if (!StringUtils.isBlank( value )) {
+                if (!StringUtils.isBlank(value)) {
                     values.add(value.trim());
                 }
             }

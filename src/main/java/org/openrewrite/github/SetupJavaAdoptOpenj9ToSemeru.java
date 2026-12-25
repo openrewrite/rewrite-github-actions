@@ -34,14 +34,14 @@ public class SetupJavaAdoptOpenj9ToSemeru extends Recipe {
 
     @Getter
     final String description = "Adopt OpenJDK got moved to Eclipse Temurin and won't be updated anymore. " +
-                "It is highly recommended to migrate workflows from adopt-openj9 to IBM semeru to keep receiving software and security updates. " +
-                "See more details in the [Good-bye AdoptOpenJDK post](https://blog.adoptopenjdk.net/2021/08/goodbye-adoptopenjdk-hello-adoptium/).";
+            "It is highly recommended to migrate workflows from adopt-openj9 to IBM semeru to keep receiving software and security updates. " +
+            "See more details in the [Good-bye AdoptOpenJDK post](https://blog.adoptopenjdk.net/2021/08/goodbye-adoptopenjdk-hello-adoptium/).";
 
     @Getter
-    final Duration estimatedEffortPerOccurrence = Duration.ofMinutes( 5 );
+    final Duration estimatedEffortPerOccurrence = Duration.ofMinutes(5);
 
     @Getter
-    final Set<String> tags = singleton( "security" );
+    final Set<String> tags = singleton("security");
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

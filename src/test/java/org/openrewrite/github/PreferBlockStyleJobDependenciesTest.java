@@ -34,74 +34,74 @@ class PreferBlockStyleJobDependenciesTest implements RewriteTest {
     @Test
     void convertsFlowToBlockWithMultipleDeps() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on: push
-              jobs:
-                deploy:
-                  needs: [build, test, lint]
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            """
-              on: push
-              jobs:
-                deploy:
-                  needs:
-                    - build
-                    - test
-                    - lint
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                on: push
+                                jobs:
+                                  deploy:
+                                    needs: [build, test, lint]
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/checkout@v4
+                                """,
+                        """
+                                on: push
+                                jobs:
+                                  deploy:
+                                    needs:
+                                      - build
+                                      - test
+                                      - lint
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/checkout@v4
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 
     @Test
     void convertsMultipleJobs() {
         rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on: push
-              jobs:
-                deploy:
-                  needs: [build, test]
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-                release:
-                  needs: [build, test, deploy]
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            """
-              on: push
-              jobs:
-                deploy:
-                  needs:
-                    - build
-                    - test
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-                release:
-                  needs:
-                    - build
-                    - test
-                    - deploy
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            spec -> spec.path(".github/workflows/ci.yml")
-          )
+                //language=yaml
+                yaml(
+                        """
+                                on: push
+                                jobs:
+                                  deploy:
+                                    needs: [build, test]
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/checkout@v4
+                                  release:
+                                    needs: [build, test, deploy]
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/checkout@v4
+                                """,
+                        """
+                                on: push
+                                jobs:
+                                  deploy:
+                                    needs:
+                                      - build
+                                      - test
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/checkout@v4
+                                  release:
+                                    needs:
+                                      - build
+                                      - test
+                                      - deploy
+                                    runs-on: ubuntu-latest
+                                    steps:
+                                      - uses: actions/checkout@v4
+                                """,
+                        spec -> spec.path(".github/workflows/ci.yml")
+                )
         );
     }
 
@@ -111,77 +111,77 @@ class PreferBlockStyleJobDependenciesTest implements RewriteTest {
         @Test
         void doesNotChangeSingleDependency() {
             rewriteRun(
-              //language=yaml
-              yaml(
-                """
-                  on: push
-                  jobs:
-                    deploy:
-                      needs: [build]
-                      runs-on: ubuntu-latest
-                      steps:
-                        - uses: actions/checkout@v4
-                  """,
-                spec -> spec.path(".github/workflows/ci.yml")
-              )
+                    //language=yaml
+                    yaml(
+                            """
+                                    on: push
+                                    jobs:
+                                      deploy:
+                                        needs: [build]
+                                        runs-on: ubuntu-latest
+                                        steps:
+                                          - uses: actions/checkout@v4
+                                    """,
+                            spec -> spec.path(".github/workflows/ci.yml")
+                    )
             );
         }
 
         @Test
         void doesNotChangeAlreadyBlockStyle() {
             rewriteRun(
-              //language=yaml
-              yaml(
-                """
-                  on: push
-                  jobs:
-                    deploy:
-                      needs:
-                        - build
-                        - test
-                      runs-on: ubuntu-latest
-                      steps:
-                        - uses: actions/checkout@v4
-                  """,
-                spec -> spec.path(".github/workflows/ci.yml")
-              )
+                    //language=yaml
+                    yaml(
+                            """
+                                    on: push
+                                    jobs:
+                                      deploy:
+                                        needs:
+                                          - build
+                                          - test
+                                        runs-on: ubuntu-latest
+                                        steps:
+                                          - uses: actions/checkout@v4
+                                    """,
+                            spec -> spec.path(".github/workflows/ci.yml")
+                    )
             );
         }
 
         @Test
         void doesNotChangeScalarNeeds() {
             rewriteRun(
-              //language=yaml
-              yaml(
-                """
-                  on: push
-                  jobs:
-                    deploy:
-                      needs: build
-                      runs-on: ubuntu-latest
-                      steps:
-                        - uses: actions/checkout@v4
-                  """,
-                spec -> spec.path(".github/workflows/ci.yml")
-              )
+                    //language=yaml
+                    yaml(
+                            """
+                                    on: push
+                                    jobs:
+                                      deploy:
+                                        needs: build
+                                        runs-on: ubuntu-latest
+                                        steps:
+                                          - uses: actions/checkout@v4
+                                    """,
+                            spec -> spec.path(".github/workflows/ci.yml")
+                    )
             );
         }
 
         @Test
         void doesNotAffectRunsOn() {
             rewriteRun(
-              //language=yaml
-              yaml(
-                """
-                  on: push
-                  jobs:
-                    build:
-                      runs-on: [ubuntu-latest, macos-latest]
-                      steps:
-                        - uses: actions/checkout@v4
-                  """,
-                spec -> spec.path(".github/workflows/ci.yml")
-              )
+                    //language=yaml
+                    yaml(
+                            """
+                                    on: push
+                                    jobs:
+                                      build:
+                                        runs-on: [ubuntu-latest, macos-latest]
+                                        steps:
+                                          - uses: actions/checkout@v4
+                                    """,
+                            spec -> spec.path(".github/workflows/ci.yml")
+                    )
             );
         }
     }

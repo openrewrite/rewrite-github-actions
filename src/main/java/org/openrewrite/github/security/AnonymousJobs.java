@@ -30,8 +30,8 @@ public class AnonymousJobs extends Recipe {
     String displayName = "Find jobs without descriptive names";
 
     String description = "Find jobs that lack descriptive names, making them harder to identify in workflow runs. " +
-                "Jobs without `name` properties default to their job ID, which may not be descriptive. " +
-                "Based on [zizmor's anonymous-definition audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/anonymous_definition.rs).";
+            "Jobs without `name` properties default to their job ID, which may not be descriptive. " +
+            "Based on [zizmor's anonymous-definition audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/anonymous_definition.rs).";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

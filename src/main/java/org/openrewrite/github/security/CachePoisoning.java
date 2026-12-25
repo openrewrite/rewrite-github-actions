@@ -77,9 +77,9 @@ public class CachePoisoning extends Recipe {
     String displayName = "Find cache poisoning vulnerabilities";
 
     String description = "Detects potential cache poisoning vulnerabilities in workflows that use caching and publish artifacts. " +
-                "When workflows use caches during artifact publishing, attackers may be able to poison the cache " +
-                "with malicious content that gets included in published artifacts. " +
-                "Based on [zizmor's cache-poisoning audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/cache_poisoning.rs).";
+            "When workflows use caches during artifact publishing, attackers may be able to poison the cache " +
+            "with malicious content that gets included in published artifacts. " +
+            "Based on [zizmor's cache-poisoning audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/cache_poisoning.rs).";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
