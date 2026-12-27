@@ -63,7 +63,7 @@ final class YamlHelper {
      * @param key The key to look for
      * @return The scalar value if found, null otherwise
      */
-    private static @Nullable String findScalarValue(Yaml.Mapping mapping, String key) {
+    public static @Nullable String findScalarValue(Yaml.Mapping mapping, String key) {
         for (Yaml.Mapping.Entry entry : mapping.getEntries()) {
             if (key.equals(entry.getKey().getValue())) {
                 return getScalarValue(entry.getValue());

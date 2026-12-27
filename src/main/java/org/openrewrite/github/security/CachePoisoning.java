@@ -28,36 +28,14 @@ import org.openrewrite.yaml.tree.Yaml;
 
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Value
 @EqualsAndHashCode(callSuper = false)
 public class CachePoisoning extends Recipe {
-
-    // Actions that have caching capabilities and could be vulnerable
-    private static final Set<String> CACHE_AWARE_ACTIONS = new HashSet<>(Arrays.asList(
-            "actions/cache",
-            "actions/setup-java",
-            "actions/setup-go",
-            "actions/setup-node",
-            "actions/setup-python",
-            "actions/setup-dotnet",
-            "astral-sh/setup-uv",
-            "Swatinem/rust-cache",
-            "ruby/setup-ruby",
-            "PyO3/maturin-action",
-            "mlugg/setup-zig",
-            "oven-sh/setup-bun",
-            "DeterminateSystems/magic-nix-cache-action",
-            "graalvm/setup-graalvm",
-            "gradle/actions/setup-gradle",
-            "docker/setup-buildx-action",
-            "actions-rust-lang/setup-rust-toolchain",
-            "Mozilla-Actions/sccache-action",
-            "nix-community/cache-nix-action",
-            "jdx/mise-action"
-    ));
 
     // Actions that typically publish artifacts
     private static final Set<String> PUBLISHER_ACTIONS = new HashSet<>(Arrays.asList(
@@ -71,6 +49,9 @@ public class CachePoisoning extends Recipe {
             "docker/build-push-action",
             "redhat-actions/push-to-registry"
     ));
+
+    private static final Pattern SHA_PATTERN = Pattern.compile("^[a-f0-9]{40}$");
+    private static final Pattern MAJOR_VERSION_PATTERN = Pattern.compile("^v?(\\d{1,9})");
 
     private static final Pattern RELEASE_BRANCH_PATTERN = Pattern.compile(".*release.*", Pattern.CASE_INSENSITIVE);
 
@@ -236,17 +217,16 @@ public class CachePoisoning extends Recipe {
             public Yaml.Mapping.Entry visitMappingEntry(Yaml.Mapping.Entry entry, ExecutionContext ctx) {
                 Yaml.Mapping.Entry mappingEntry = super.visitMappingEntry(entry, ctx);
 
-                // Look for cache-aware actions in steps
-                if (isCacheAwareActionStep(mappingEntry)) {
+                if (isCachingStep(mappingEntry) && canRestoreCache()) {
                     return SearchResult.found(mappingEntry,
-                            "If this step restores a poisoned cache, its contents could end up in what this workflow publishes. " +
-                                    "Turn off caching for this step or make the cache read-only.");
+                            "This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. " +
+                                    "Turn off caching for this step.");
                 }
 
                 return mappingEntry;
             }
 
-            private boolean isCacheAwareActionStep(Yaml.Mapping.Entry entry) {
+            private boolean isCachingStep(Yaml.Mapping.Entry entry) {
                 if (!"uses".equals(entry.getKey().getValue())) {
                     return false;
                 }
@@ -256,8 +236,92 @@ public class CachePoisoning extends Recipe {
                     return false;
                 }
 
-                String actionName = extractActionName(uses);
-                return CACHE_AWARE_ACTIONS.contains(actionName);
+                Yaml.Mapping step = getCursor().getParentTreeCursor().getValue();
+                switch (extractActionName(uses)) {
+                    case "actions/cache":
+                    case "Swatinem/rust-cache":
+                        return !isTrue(step, "lookup-only");
+                    case "actions/setup-java":
+                    case "actions/setup-python":
+                    case "graalvm/setup-graalvm":
+                        return isSet(step, "cache");
+                    case "actions/setup-node":
+                        // Since v5, a `packageManager` in `package.json` turns the cache on as well
+                        return isSet(step, "cache") ||
+                                !isOlderThan(5, uses) && isOn(step, "package-manager-cache", true);
+                    case "actions/setup-go":
+                        return isOn(step, "cache", !isOlderThan(4, uses));
+                    case "actions/setup-dotnet":
+                        return isOn(step, "cache", false);
+                    case "actions-rust-lang/setup-rust-toolchain":
+                    case "jdx/mise-action":
+                        return isOn(step, "cache", true);
+                    case "astral-sh/setup-uv":
+                        // The default was `false` before v5. Since then it is `auto`, which v10 turns off for releases.
+                        String enableCache = YamlHelper.findNestedScalarValue(step, "with", "enable-cache");
+                        return enableCache == null || "auto".equals(enableCache) ?
+                                isOlderThan(10, uses) && !isOlderThan(5, uses) :
+                                !"false".equals(enableCache);
+                    case "ruby/setup-ruby":
+                        return isOn(step, "bundler-cache", false);
+                    case "PyO3/maturin-action":
+                        return isOn(step, "sccache", false);
+                    case "mlugg/setup-zig":
+                        return isOn(step, "use-cache", true);
+                    case "oven-sh/setup-bun":
+                        return !isTrue(step, "no-cache");
+                    case "DeterminateSystems/magic-nix-cache-action":
+                        return isOn(step, "use-gha-cache", true);
+                    case "gradle/actions/setup-gradle":
+                        return !isTrue(step, "cache-disabled");
+                    case "docker/setup-buildx-action":
+                        // Only a Buildx that the action downloads is cached
+                        return isSet(step, "version") && isOn(step, "cache-binary", true);
+                    case "Mozilla-Actions/sccache-action":
+                    case "nix-community/cache-nix-action":
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+
+            private boolean isSet(Yaml.Mapping step, String input) {
+                String value = YamlHelper.findNestedScalarValue(step, "with", input);
+                return value != null && !value.isEmpty();
+            }
+
+            private boolean isTrue(Yaml.Mapping step, String input) {
+                return "true".equals(YamlHelper.findNestedScalarValue(step, "with", input));
+            }
+
+            // An expression may turn the cache on, so only a plain `false` counts as off
+            private boolean isOn(Yaml.Mapping step, String input, boolean byDefault) {
+                String value = YamlHelper.findNestedScalarValue(step, "with", input);
+                return value == null ? byDefault : !"false".equals(value);
+            }
+
+            /**
+             * Whether an action is known to be older than a major version, from its tag or from the comment after its SHA.
+             */
+            private boolean isOlderThan(int majorVersion, String uses) {
+                String ref = uses.substring(uses.indexOf('@') + 1);
+                if (SHA_PATTERN.matcher(ref).matches()) {
+                    ref = YamlHelper.getTrailingComment(getCursor()).replaceFirst("^\\s*#\\s*", "");
+                }
+                Matcher matcher = MAJOR_VERSION_PATTERN.matcher(ref);
+                return matcher.find() && Integer.parseInt(matcher.group(1)) < majorVersion;
+            }
+
+            // The `cache-mode` of a job overrides that of the workflow
+            private boolean canRestoreCache() {
+                Iterator<Object> mappings = getCursor().getPath(Yaml.Mapping.class::isInstance);
+                while (mappings.hasNext()) {
+                    String cacheMode = YamlHelper.findScalarValue((Yaml.Mapping) mappings.next(), "cache-mode");
+                    if (cacheMode != null) {
+                        return !"none".equals(cacheMode) && !"write-only".equals(cacheMode);
+                    }
+                }
+                return true;
             }
 
             private String extractActionName(String uses) {
