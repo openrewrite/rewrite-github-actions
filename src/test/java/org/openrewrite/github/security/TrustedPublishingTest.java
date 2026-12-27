@@ -54,9 +54,9 @@ class TrustedPublishingTest implements RewriteTest {
                 publish:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Uses manual credentials instead of trusted publishing. Consider using OIDC trusted publishing for better security.)~~>uses: pypa/gh-action-pypi-publish@v1.5.0
+                    - ~~(This step sets up manual credentials for publishing. Use trusted publishing instead, which uses short-lived OIDC tokens.)~~>uses: pypa/gh-action-pypi-publish@v1.5.0
                       with:
-                        ~~(Manual credential used here)~~>password: ${{ secrets.PYPI_API_TOKEN }}
+                        ~~(This step uses a password. A registry that supports trusted publishing doesn't need one.)~~>password: ${{ secrets.PYPI_API_TOKEN }}
                         repository-url: https://upload.pypi.org/legacy/
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
@@ -86,9 +86,9 @@ class TrustedPublishingTest implements RewriteTest {
                 publish:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Uses manual credentials instead of trusted publishing. Consider using OIDC trusted publishing for better security.)~~>uses: rubygems/release-gem@v1
+                    - ~~(This step sets up manual credentials for publishing. Use trusted publishing instead, which uses short-lived OIDC tokens.)~~>uses: rubygems/release-gem@v1
                       with:
-                        ~~(Manual credential used here)~~>setup-trusted-publisher: false
+                        ~~(This turns off trusted publishing, so the step needs manual credentials.)~~>setup-trusted-publisher: false
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
           )
@@ -119,11 +119,11 @@ class TrustedPublishingTest implements RewriteTest {
                 publish:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Uses manual credentials instead of trusted publishing. Consider using OIDC trusted publishing for better security.)~~>uses: actions/setup-node@v3
+                    - ~~(This step sets up manual credentials for publishing. Use trusted publishing instead, which uses short-lived OIDC tokens.)~~>uses: actions/setup-node@v3
                       with:
                         registry-url: https://registry.npmjs.org
-                        ~~(Manual credential used here)~~>always-auth: true
-                    - ~~(Manual publishing command detected. Consider using trusted publishing actions instead.)~~>run: npm publish
+                        ~~(`always-auth` sends the npm token with every request. A registry that supports trusted publishing doesn't need a token.)~~>always-auth: true
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: npm publish
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
           )
@@ -152,7 +152,7 @@ class TrustedPublishingTest implements RewriteTest {
                 publish:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Manual publishing command detected. Consider using trusted publishing actions instead.)~~>run: |
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: |
                         pip install twine
                         twine upload dist/*
               """,
@@ -181,7 +181,7 @@ class TrustedPublishingTest implements RewriteTest {
                 publish:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Manual publishing command detected. Consider using trusted publishing actions instead.)~~>run: cargo publish --token ${{ secrets.CARGO_TOKEN }}
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: cargo publish --token ${{ secrets.CARGO_TOKEN }}
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
           )

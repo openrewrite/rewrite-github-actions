@@ -53,7 +53,7 @@ class AnonymousJobsTest implements RewriteTest {
               name: Test Workflow
               on: push
               jobs:
-                ~~(Job has no name. Add a descriptive name to make it easier to identify in workflow runs.)~~>test:
+                ~~(This job has no `name`, so workflow runs show only its ID. Add a name that says what it does.)~~>test:
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v4
@@ -94,11 +94,11 @@ class AnonymousJobsTest implements RewriteTest {
               name: Test Workflow
               on: push
               jobs:
-                ~~(Job has no name. Add a descriptive name to make it easier to identify in workflow runs.)~~>test:
+                ~~(This job has no `name`, so workflow runs show only its ID. Add a name that says what it does.)~~>test:
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v4
-                ~~(Job has no name. Add a descriptive name to make it easier to identify in workflow runs.)~~>lint:
+                ~~(This job has no `name`, so workflow runs show only its ID. Add a name that says what it does.)~~>lint:
                   runs-on: ubuntu-latest
                   steps:
                     - run: echo "linting"
@@ -128,7 +128,7 @@ class AnonymousJobsTest implements RewriteTest {
             """
               on: push
               jobs:
-                ~~(Job has no name. Add a descriptive name to make it easier to identify in workflow runs.)~~>test:
+                ~~(This job has no `name`, so workflow runs show only its ID. Add a name that says what it does.)~~>test:
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v4

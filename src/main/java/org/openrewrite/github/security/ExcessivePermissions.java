@@ -89,12 +89,10 @@ public class ExcessivePermissions extends Recipe {
             switch (permissionValue) {
                 case "write-all":
                     return SearchResult.found(entry,
-                            "Uses 'write-all' permissions which grants excessive access. " +
-                                    "Consider using specific permissions instead.");
+                            "`write-all` grants write access to every scope. List only the permissions needed here.");
                 case "read-all":
                     return SearchResult.found(entry,
-                            "Uses 'read-all' permissions. Consider using specific permissions " +
-                                    "if only certain resources need to be accessed.");
+                            "`read-all` grants read access to every scope. List only the permissions needed here.");
                 default:
                     return entry;
             }
@@ -110,9 +108,9 @@ public class ExcessivePermissions extends Recipe {
 
                     if ("write".equals(permissionValue)) {
                         if (HIGH_RISK_PERMISSIONS.contains(permissionName)) {
-                            issues.add(permissionName + ": write (high risk)");
+                            issues.add("`" + permissionName + ": write` (high risk)");
                         } else if (MEDIUM_RISK_PERMISSIONS.contains(permissionName)) {
-                            issues.add(permissionName + ": write (medium risk)");
+                            issues.add("`" + permissionName + ": write` (medium risk)");
                         }
                     }
                 }
@@ -120,8 +118,8 @@ public class ExcessivePermissions extends Recipe {
 
             if (!issues.isEmpty()) {
                 return SearchResult.found(entry,
-                        "Contains potentially excessive write permissions: " + String.join(", ", issues) + ". " +
-                                "Consider whether these permissions are necessary and if they can be scoped more narrowly.");
+                        "This grants " + String.join(", ", issues) + ". " +
+                                "Remove any write access that isn't needed, or limit it to the job that needs it.");
             }
 
             return entry;

@@ -63,8 +63,8 @@ public class UnpinnedActions extends Recipe {
                 String usesValue = getUsesValue(mappingEntry);
                 if (usesValue != null && isUnpinned(usesValue)) {
                     return SearchResult.found(mappingEntry,
-                            "Action '" + usesValue + "' is not pinned to a commit SHA. " +
-                                    "Consider pinning to a specific commit for security and reproducibility.");
+                            "This action isn't pinned to a commit, so its author can change what runs here. " +
+                                    "Pin it to a full commit SHA.");
                 }
             }
 

@@ -134,13 +134,15 @@ public class ArtifactSecurity extends Recipe {
                 // No 'with' section or no persist-credentials means default behavior (persist-credentials: true)
                 if (workflowHasArtifactUpload()) {
                     return SearchResult.found(entry,
-                            "Checkout step does not disable credential persistence, which may expose credentials in artifacts.");
+                            "This checkout leaves the Git credentials on disk, and this workflow uploads artifacts that could include them. " +
+                                    "Set `persist-credentials: false`.");
                 }
             } else if ("true".equals(persistCredentials)) {
                 // Check persist-credentials setting
                 if (workflowHasArtifactUpload()) {
                     return SearchResult.found(entry,
-                            "Checkout step explicitly enables credential persistence, which may expose credentials in artifacts.");
+                            "`persist-credentials: true` leaves the Git credentials on disk, and this workflow uploads artifacts that could include them. " +
+                                    "Set it to `false`.");
                 }
             }
 
@@ -157,7 +159,7 @@ public class ArtifactSecurity extends Recipe {
             String pathValue = YamlHelper.findNestedScalarValue(stepMapping, "with", "path");
             if (pathValue != null && hasDangerousArtifactPaths(pathValue)) {
                 return SearchResult.found(entry,
-                        "Uploading potentially sensitive paths that may contain credentials or configuration files.");
+                        "The path uploaded here may contain credentials or configuration files. Upload only the files you need.");
             }
 
             return entry;

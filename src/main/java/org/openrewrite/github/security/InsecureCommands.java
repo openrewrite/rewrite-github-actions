@@ -50,9 +50,8 @@ public class InsecureCommands extends Recipe {
                     String value = getEnvironmentValue(mappingEntry);
                     if (value != null && isTruthyValue(value)) {
                         return SearchResult.found(mappingEntry,
-                                "Insecure commands are enabled via ACTIONS_ALLOW_UNSECURE_COMMANDS. " +
-                                        "This allows dangerous workflow commands that can lead to code injection. " +
-                                        "Remove this environment variable to disable insecure commands.");
+                                "`ACTIONS_ALLOW_UNSECURE_COMMANDS` turns on workflow commands that can lead to code injection. " +
+                                        "Remove this variable.");
                     }
                 }
 

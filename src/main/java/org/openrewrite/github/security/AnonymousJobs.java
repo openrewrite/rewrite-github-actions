@@ -72,7 +72,7 @@ public class AnonymousJobs extends Recipe {
 
                 if (!hasName && !isReusableWorkflowCall) {
                     return SearchResult.found(mappingEntry,
-                            "Job has no name. Add a descriptive name to make it easier to identify in workflow runs.");
+                            "This job has no `name`, so workflow runs show only its ID. Add a name that says what it does.");
                 }
             }
 

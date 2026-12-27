@@ -35,6 +35,10 @@ import java.util.regex.Pattern;
 @EqualsAndHashCode(callSuper = false)
 public class BotConditions extends Recipe {
 
+    private static final String SPOOFABLE_ACTOR_MESSAGE =
+            "This checks who triggered the run, who isn't always the author of the change, so it can be spoofed. " +
+                    "For a pull request, check `github.event.pull_request.user.login` instead.";
+
     // Known bot actor IDs that should be compared numerically, not as strings
     private static final Set<String> KNOWN_BOT_ACTOR_IDS = new HashSet<>(Arrays.asList(
             "29110",    // dependabot[bot]'s integration ID
@@ -110,14 +114,15 @@ public class BotConditions extends Recipe {
             for (Pattern pattern : SPOOFABLE_ACTOR_NAME_PATTERNS) {
                 if (pattern.matcher(condition).find()) {
                     return SearchResult.found(entry,
-                            "Bot actor name check is spoofable. Consider using actor_id instead for more secure bot validation.");
+                            SPOOFABLE_ACTOR_MESSAGE);
                 }
             }
 
             // Check for unreliable contains() checks
             if (CONTAINS_BOT_PATTERN.matcher(condition).find()) {
                 return SearchResult.found(entry,
-                        "Bot actor check using contains() is unreliable and spoofable. Use exact actor_id comparison instead.");
+                        "`contains` matches any value with `bot` in it, including accounts that aren't bots. " +
+                                "For a pull request, compare `github.event.pull_request.user.login` with the exact bot name.");
             }
 
             // Check for actor_id string comparisons
@@ -126,7 +131,7 @@ public class BotConditions extends Recipe {
                 for (String botId : KNOWN_BOT_ACTOR_IDS) {
                     if (condition.contains("'" + botId + "'") || condition.contains("\"" + botId + "\"")) {
                         return SearchResult.found(entry,
-                                "Using string comparison for actor_id. Consider using numeric comparison for better reliability.");
+                                SPOOFABLE_ACTOR_MESSAGE);
                     }
                 }
             }

@@ -47,9 +47,8 @@ public class SecretsInherit extends Recipe {
                 // Look for "secrets: inherit" - simple pattern matching
                 if (isSecretsInheritEntry(mappingEntry)) {
                     return SearchResult.found(mappingEntry,
-                            "This reusable workflow unconditionally inherits all parent secrets. " +
-                                    "Consider explicitly passing only the required secrets to follow the principle of least privilege " +
-                                    "and reduce the risk of secret exposure to called workflows.");
+                            "`secrets: inherit` passes every secret of the caller to the called workflow. " +
+                                    "Pass only the ones it needs.");
                 }
 
                 return mappingEntry;

@@ -158,8 +158,7 @@ public class ForbiddenUses extends Recipe {
             // Check against known dangerous actions
             for (String dangerous : dangerousActions) {
                 if (usesValue.equals(dangerous)) {
-                    return "Action '" + usesValue + "' is known to have security vulnerabilities. " +
-                            "Consider upgrading to a more recent version or using an alternative.";
+                    return "This action version has known security vulnerabilities. Upgrade it or use another action.";
                 }
             }
 
@@ -174,8 +173,8 @@ public class ForbiddenUses extends Recipe {
             }
 
             if (longestMatch != null) {
-                return "Action '" + usesValue + "' contains suspicious pattern '" + longestMatch + "'. " +
-                        "Review this action carefully for potential security risks.";
+                return "The name of this action contains `" + longestMatch + "`, which is on the list of suspicious patterns. " +
+                        "Check what it does before you trust it.";
             }
 
             // Check for actions from unverified sources
@@ -185,8 +184,8 @@ public class ForbiddenUses extends Recipe {
                     String owner = parts[0];
                     // Flag actions from single-character owners (often suspicious)
                     if (owner.length() == 1) {
-                        return "Action '" + usesValue + "' is from a single-character organization '" +
-                                owner + "' which may be suspicious. Verify the action's authenticity.";
+                        return "The owner of this action, `" + owner + "`, has a one-character name, which is unusual. " +
+                                "Check that the action is genuine.";
                     }
                 }
             }

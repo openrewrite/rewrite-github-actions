@@ -238,12 +238,9 @@ public class CachePoisoning extends Recipe {
 
                 // Look for cache-aware actions in steps
                 if (isCacheAwareActionStep(mappingEntry)) {
-                    String actionName = getActionName(mappingEntry);
                     return SearchResult.found(mappingEntry,
-                            String.format("Action '%s' uses caching in a workflow that publishes artifacts. " +
-                                    "This could lead to cache poisoning where malicious content gets cached and " +
-                                    "included in published artifacts. Consider disabling caching for this step " +
-                                    "or using read-only cache mode.", actionName));
+                            "If this step restores a poisoned cache, its contents could end up in what this workflow publishes. " +
+                                    "Turn off caching for this step or make the cache read-only.");
                 }
 
                 return mappingEntry;
@@ -261,11 +258,6 @@ public class CachePoisoning extends Recipe {
 
                 String actionName = extractActionName(uses);
                 return CACHE_AWARE_ACTIONS.contains(actionName);
-            }
-
-            private String getActionName(Yaml.Mapping.Entry entry) {
-                String uses = YamlHelper.getScalarValue(entry.getValue());
-                return uses != null ? extractActionName(uses) : "unknown";
             }
 
             private String extractActionName(String uses) {

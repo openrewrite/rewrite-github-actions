@@ -51,7 +51,7 @@ class TemplateInjectionTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Potential template injection vulnerability. User-controlled input 'github.event.pull_request.title' used in run command without proper escaping.)~~>run: 'echo "PR Title: ${{ github.event.pull_request.title }}"'
+                    - ~~(`github.event.pull_request.title` comes from the user and is pasted into this command, so it can run arbitrary code. Pass it through an environment variable instead.)~~>run: 'echo "PR Title: ${{ github.event.pull_request.title }}"'
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -80,7 +80,7 @@ class TemplateInjectionTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Potential template injection vulnerability. User-controlled input 'github.event.pull_request.body' used in run command without proper escaping.)~~>run: |
+                    - ~~(`github.event.pull_request.body` comes from the user and is pasted into this command, so it can run arbitrary code. Pass it through an environment variable instead.)~~>run: |
                         echo "PR Body:"
                         echo "${{ github.event.pull_request.body }}"
               """,
@@ -109,7 +109,7 @@ class TemplateInjectionTest implements RewriteTest {
                 respond:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Potential template injection vulnerability. User-controlled input 'github.event.comment.body' used in run command without proper escaping.)~~>run: 'echo "Comment: ${{ github.event.comment.body }}"'
+                    - ~~(`github.event.comment.body` comes from the user and is pasted into this command, so it can run arbitrary code. Pass it through an environment variable instead.)~~>run: 'echo "Comment: ${{ github.event.comment.body }}"'
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -140,9 +140,9 @@ class TemplateInjectionTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Potential code injection in script input. User-controlled content in script execution context.)~~>uses: actions/github-script@v6
+                    - ~~(This action runs its script as code, so any user input expanded into that script can run too. Pass such values through environment variables.)~~>uses: actions/github-script@v6
                       with:
-                        ~~(Potential code injection in script. User-controlled input 'github.event.pull_request.title' used in script without proper escaping.)~~>script: |
+                        ~~(`github.event.pull_request.title` comes from the user and is pasted into this script, so it can run arbitrary code. Pass it through an environment variable instead.)~~>script: |
                           const title = "${{ github.event.pull_request.title }}";
                           console.log(title);
               """,
@@ -171,7 +171,7 @@ class TemplateInjectionTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Potential template injection vulnerability. User-controlled input 'github.head_ref' used in run command without proper escaping.)~~>run: 'git checkout ${{ github.head_ref }}'
+                    - ~~(`github.head_ref` comes from the user and is pasted into this command, so it can run arbitrary code. Pass it through an environment variable instead.)~~>run: 'git checkout ${{ github.head_ref }}'
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -201,8 +201,8 @@ class TemplateInjectionTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - id: user-input
-                      ~~(Potential template injection vulnerability. User-controlled input 'github.event.pull_request.title' used in run command without proper escaping.)~~>run: 'echo "title=${{ github.event.pull_request.title }}" >> $GITHUB_OUTPUT'
-                    - ~~(Potential template injection vulnerability. User-controlled input 'steps.user-input.outputs.title' used in run command without proper escaping.)~~>run: 'echo "Title from step: ${{ steps.user-input.outputs.title }}"'
+                      ~~(`github.event.pull_request.title` comes from the user and is pasted into this command, so it can run arbitrary code. Pass it through an environment variable instead.)~~>run: 'echo "title=${{ github.event.pull_request.title }}" >> $GITHUB_OUTPUT'
+                    - ~~(`steps.user-input.outputs.title` is pasted into this command. If it can hold user input, that input can run arbitrary code. Pass it through an environment variable instead.)~~>run: 'echo "Title from step: ${{ steps.user-input.outputs.title }}"'
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -229,7 +229,7 @@ class TemplateInjectionTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Potential template injection vulnerability. User-controlled input in complex expression used in run command without proper escaping.)~~>run: 'echo "Processing: ${{ contains(github.event.pull_request.title, ''test'') }}"'
+                    - ~~(This command uses user-controlled input inside an expression. If the result contains that input, it can run arbitrary code. Pass it through an environment variable instead.)~~>run: 'echo "Processing: ${{ contains(github.event.pull_request.title, ''test'') }}"'
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -255,7 +255,7 @@ class TemplateInjectionTest implements RewriteTest {
               runs:
                 using: composite
                 steps:
-                  - ~~(Potential template injection vulnerability. User-controlled input 'github.event.pull_request.title' used in run command without proper escaping.)~~>run: 'echo "PR Title: ${{ github.event.pull_request.title }}"'
+                  - ~~(`github.event.pull_request.title` comes from the user and is pasted into this command, so it can run arbitrary code. Pass it through an environment variable instead.)~~>run: 'echo "PR Title: ${{ github.event.pull_request.title }}"'
                     shell: bash
               """,
             spec -> spec.path(".github/actions/setup/action.yml")

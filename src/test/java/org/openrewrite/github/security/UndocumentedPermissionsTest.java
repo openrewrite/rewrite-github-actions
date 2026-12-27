@@ -49,7 +49,7 @@ class UndocumentedPermissionsTest implements RewriteTest {
             """
               name: Test Workflow
               on: push
-              ~~(Permissions block lacks documentation comment. Consider adding a comment explaining why these permissions are needed for workflow.)~~>permissions:
+              ~~(If no comment says why this workflow needs these permissions, add one.)~~>permissions:
                 contents: write
                 packages: read
               jobs:
@@ -84,7 +84,7 @@ class UndocumentedPermissionsTest implements RewriteTest {
               jobs:
                 test:
                   runs-on: ubuntu-latest
-                  ~~(Permissions block lacks documentation comment. Consider adding a comment explaining why these permissions are needed for this job.)~~>permissions:
+                  ~~(If no comment says why this job needs these permissions, add one.)~~>permissions:
                     contents: write
                   steps:
                     - uses: actions/checkout@v4
@@ -117,7 +117,7 @@ class UndocumentedPermissionsTest implements RewriteTest {
               name: Test Workflow
               on: push
               # Required to publish packages to GitHub Packages
-              ~~(Permissions block lacks documentation comment. Consider adding a comment explaining why these permissions are needed for workflow.)~~>permissions:
+              ~~(If no comment says why this workflow needs these permissions, add one.)~~>permissions:
                 contents: write
                 packages: read
               jobs:
@@ -156,7 +156,7 @@ class UndocumentedPermissionsTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   # Needed to write test results
-                  ~~(Permissions block lacks documentation comment. Consider adding a comment explaining why these permissions are needed for this job.)~~>permissions:
+                  ~~(If no comment says why this job needs these permissions, add one.)~~>permissions:
                     contents: write
                   steps:
                     - uses: actions/checkout@v4
@@ -193,19 +193,19 @@ class UndocumentedPermissionsTest implements RewriteTest {
             """
               name: Test Workflow
               on: push
-              ~~(Permissions block lacks documentation comment. Consider adding a comment explaining why these permissions are needed for workflow.)~~>permissions:
+              ~~(If no comment says why this workflow needs these permissions, add one.)~~>permissions:
                 contents: write
               jobs:
                 test:
                   runs-on: ubuntu-latest
-                  ~~(Permissions block lacks documentation comment. Consider adding a comment explaining why these permissions are needed for this job.)~~>permissions:
+                  ~~(If no comment says why this job needs these permissions, add one.)~~>permissions:
                     packages: read
                   steps:
                     - uses: actions/checkout@v4
                 deploy:
                   runs-on: ubuntu-latest
                   # This job needs write access for deployment
-                  ~~(Permissions block lacks documentation comment. Consider adding a comment explaining why these permissions are needed for this job.)~~>permissions:
+                  ~~(If no comment says why this job needs these permissions, add one.)~~>permissions:
                     contents: write
                   steps:
                     - uses: actions/checkout@v4

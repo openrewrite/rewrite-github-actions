@@ -43,7 +43,7 @@ class DangerousTriggersTest implements RewriteTest {
                     - run: echo "test"
               """,
             """
-              ~~(The 'pull_request_target' trigger is almost always used insecurely. It runs with write permissions in the context of the target repository, potentially allowing code injection from pull requests. Consider using 'pull_request' instead, or implement proper isolation.)~~>on: pull_request_target
+              ~~(`pull_request_target` runs with write permissions in the target repository, so code from a pull request can abuse them. Use `pull_request` unless the workflow keeps untrusted code isolated.)~~>on: pull_request_target
               jobs:
                 test:
                   runs-on: ubuntu-latest
@@ -68,7 +68,7 @@ class DangerousTriggersTest implements RewriteTest {
                     - run: echo "test"
               """,
             """
-              ~~(The 'workflow_run' trigger is almost always used insecurely. It can trigger workflows with sensitive permissions based on external events. Consider using more specific triggers with explicit safety checks.)~~>on: workflow_run
+              ~~(`workflow_run` can start this workflow with sensitive permissions after one that an outsider triggered. Use a more specific trigger, or check what started the run.)~~>on: workflow_run
               jobs:
                 test:
                   runs-on: ubuntu-latest
@@ -93,7 +93,7 @@ class DangerousTriggersTest implements RewriteTest {
                     - run: echo "test"
               """,
             """
-              ~~(The 'pull_request_target' trigger is almost always used insecurely. It runs with write permissions in the context of the target repository, potentially allowing code injection from pull requests. Consider using 'pull_request' instead, or implement proper isolation.)~~>on: [push, pull_request_target, pull_request]
+              ~~(`pull_request_target` runs with write permissions in the target repository, so code from a pull request can abuse them. Use `pull_request` unless the workflow keeps untrusted code isolated.)~~>on: [push, pull_request_target, pull_request]
               jobs:
                 test:
                   runs-on: ubuntu-latest
@@ -122,7 +122,7 @@ class DangerousTriggersTest implements RewriteTest {
                     - run: echo "test"
               """,
             """
-              ~~(The 'pull_request_target' trigger is almost always used insecurely. It runs with write permissions in the context of the target repository, potentially allowing code injection from pull requests. Consider using 'pull_request' instead, or implement proper isolation.)~~>on:
+              ~~(`pull_request_target` runs with write permissions in the target repository, so code from a pull request can abuse them. Use `pull_request` unless the workflow keeps untrusted code isolated.)~~>on:
                 push:
                   branches: [main]
                 pull_request_target:
@@ -157,7 +157,7 @@ class DangerousTriggersTest implements RewriteTest {
                     - run: echo "test"
               """,
             """
-              ~~(The 'pull_request_target' trigger is almost always used insecurely. It runs with write permissions in the context of the target repository, potentially allowing code injection from pull requests. Consider using 'pull_request' instead, or implement proper isolation.)~~>on:
+              ~~(`pull_request_target` runs with write permissions in the target repository, so code from a pull request can abuse them. Use `pull_request` unless the workflow keeps untrusted code isolated.)~~>on:
                 pull_request_target:
                   types: [opened]
                 workflow_run:
@@ -242,7 +242,7 @@ class DangerousTriggersTest implements RewriteTest {
               """,
             """
               name: Complex Workflow
-              ~~(The 'workflow_run' trigger is almost always used insecurely. It can trigger workflows with sensitive permissions based on external events. Consider using more specific triggers with explicit safety checks.)~~>on:
+              ~~(`workflow_run` can start this workflow with sensitive permissions after one that an outsider triggered. Use a more specific trigger, or check what started the run.)~~>on:
                 workflow_run:
                   workflows: ["CI"]
                   types: [completed]

@@ -112,16 +112,14 @@ public class DangerousTriggers extends Recipe {
             private String getDangerousTriggersMessage(String trigger) {
                 switch (trigger) {
                     case "pull_request_target":
-                        return "The 'pull_request_target' trigger is almost always used insecurely. " +
-                                "It runs with write permissions in the context of the target repository, " +
-                                "potentially allowing code injection from pull requests. " +
-                                "Consider using 'pull_request' instead, or implement proper isolation.";
+                        return "`pull_request_target` runs with write permissions in the target repository, " +
+                                "so code from a pull request can abuse them. " +
+                                "Use `pull_request` unless the workflow keeps untrusted code isolated.";
                     case "workflow_run":
-                        return "The 'workflow_run' trigger is almost always used insecurely. " +
-                                "It can trigger workflows with sensitive permissions based on external events. " +
-                                "Consider using more specific triggers with explicit safety checks.";
+                        return "`workflow_run` can start this workflow with sensitive permissions after one that an outsider triggered. " +
+                                "Use a more specific trigger, or check what started the run.";
                     default:
-                        return String.format("The '%s' trigger is considered insecure and should be avoided.", trigger);
+                        return String.format("The `%s` trigger is insecure. Use another one.", trigger);
                 }
             }
         });

@@ -63,8 +63,8 @@ public class UnpinnedDockerImages extends Recipe {
                 String imageValue = getImageValue(mappingEntry);
                 if (imageValue != null && isUnpinnedDockerImage(imageValue)) {
                     return SearchResult.found(mappingEntry,
-                            "Docker image '" + imageValue + "' is not pinned to a digest. " +
-                                    "Consider pinning to a specific digest for security and reproducibility.");
+                            "This image isn't pinned, so the same name can pull different contents later. " +
+                                    "Pin it to a `sha256` digest.");
                 }
             }
 

@@ -51,7 +51,7 @@ class ObfuscationTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Action reference contains obfuscated path components that may hide the actual action being used.)~~>uses: actions/checkout/./action@v4
+                    - ~~(The path of this action contains empty, `.` or `..` parts, which can hide which action really runs. Write the plain path.)~~>uses: actions/checkout/./action@v4
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -78,7 +78,7 @@ class ObfuscationTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Action reference contains obfuscated path components that may hide the actual action being used.)~~>uses: user/repo/../other-action@v1
+                    - ~~(The path of this action contains empty, `.` or `..` parts, which can hide which action really runs. Write the plain path.)~~>uses: user/repo/../other-action@v1
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -105,7 +105,7 @@ class ObfuscationTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Action reference contains obfuscated path components that may hide the actual action being used.)~~>uses: actions//checkout@v4
+                    - ~~(The path of this action contains empty, `.` or `..` parts, which can hide which action really runs. Write the plain path.)~~>uses: actions//checkout@v4
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -132,7 +132,7 @@ class ObfuscationTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Action reference contains obfuscated path components that may hide the actual action being used.)~~>uses: actions/checkout////action@v4
+                    - ~~(The path of this action contains empty, `.` or `..` parts, which can hide which action really runs. Write the plain path.)~~>uses: actions/checkout////action@v4
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -159,7 +159,7 @@ class ObfuscationTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Contains potentially obfuscated GitHub Actions expressions that may be attempting to hide malicious code.)~~>run: echo "${{ '}}hello{{$' }}"
+                    - ~~(This script contains doubled quotes or an unusual `${{ }}` expression, which can hide what it does. Check that nothing malicious is behind it.)~~>run: echo "${{ '}}hello{{$' }}"
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
