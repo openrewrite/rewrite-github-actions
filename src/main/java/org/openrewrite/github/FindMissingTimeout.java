@@ -40,10 +40,18 @@ public class FindMissingTimeout extends Recipe {
             public Yaml.Mapping.Entry visitMappingEntry(Yaml.Mapping.Entry entry, ExecutionContext ctx) {
                 Yaml.Mapping.Entry job = super.visitMappingEntry(entry, ctx);
                 if (new JsonPathMatcher("$.jobs.*").matches(getCursor()) &&
+                        !callsReusableWorkflow(job) &&
                         FindKey.find(job, "$..timeout-minutes").isEmpty()) {
                     return SearchResult.found(job, "This job has no timeout. Set `timeout-minutes` so that it can't hang.");
                 }
                 return job;
+            }
+
+            // GitHub doesn't allow `timeout-minutes` on such a job
+            private boolean callsReusableWorkflow(Yaml.Mapping.Entry job) {
+                return job.getValue() instanceof Yaml.Mapping &&
+                        ((Yaml.Mapping) job.getValue()).getEntries().stream()
+                                .anyMatch(entry -> "uses".equals(entry.getKey().getValue()));
             }
         });
     }
