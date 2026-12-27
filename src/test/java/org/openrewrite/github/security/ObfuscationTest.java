@@ -159,7 +159,7 @@ class ObfuscationTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(This script contains doubled quotes or an unusual `${{ }}` expression, which can hide what it does. Check that nothing malicious is behind it.)~~>run: echo "${{ '}}hello{{$' }}"
+                    - ~~(This script contains a `${{ }}` expression that is only a fixed string, which can hide what the script does. Write the string itself.)~~>run: echo "${{ '}}hello{{$' }}"
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -261,6 +261,79 @@ class ObfuscationTest implements RewriteTest {
                       command: echo "${{ weird }}"
                   """,
                 sourceSpecs -> sourceSpecs.path("docker-compose.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagEmptyQuotesInScripts() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - run: git commit --allow-empty -m "" && sed -i '' 's/a/b/' file.txt
+                        - run: |
+                            if [ "$VERSION" == "" ]; then
+                              VERSION=''
+                            fi
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagStringsAtTheEndOfAnExpression() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - run: echo ${{ github.ref == 'refs/heads/main'}}
+                        - run: echo ${{ inputs.home || '$HOME' }}
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagGoTemplates() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - run: docker inspect --format '{{ range $name, $network := .NetworkSettings.Networks }}{{ $name }}{{ end }}' app
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagEscapedExpressionDelimiter() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - run: echo "Write ${{ '${{' }} github.sha }} to use the commit"
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
               )
             );
         }
