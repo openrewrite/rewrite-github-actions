@@ -97,7 +97,6 @@ public class RefVersionMismatch extends Recipe {
                 return entry; // Not a commit SHA
             }
 
-            // Look for version comments in the surrounding context
             if (hasVersionComment(entry)) {
                 return SearchResult.found(entry,
                         "This action is pinned to a commit SHA, and its version comment may not match. " +
@@ -108,16 +107,14 @@ public class RefVersionMismatch extends Recipe {
         }
 
         private boolean hasVersionComment(Yaml.Mapping.Entry entry) {
-            // Check for version comments in the current line or preceding lines
-
-            // Look at the entry's prefix for inline comments
-            String prefix = entry.getPrefix();
-            if (prefix != null && containsVersionComment(prefix)) {
+            if (containsVersionComment(YamlHelper.getTrailingComment(getCursor())) ||
+                    containsVersionComment(YamlHelper.getCommentsAbove(entry.getPrefix()))) {
                 return true;
             }
 
-            // Check if there are preceding comments in the same step
-            return checkPrecedingComments(entry);
+            // A comment above the step belongs to its action as well
+            Yaml.Sequence.Entry step = getCursor().firstEnclosing(Yaml.Sequence.Entry.class);
+            return step != null && containsVersionComment(YamlHelper.getCommentsAbove(step.getPrefix()));
         }
 
         private boolean containsVersionComment(String text) {
@@ -126,28 +123,6 @@ public class RefVersionMismatch extends Recipe {
                     return true;
                 }
             }
-            return false;
-        }
-
-        private boolean checkPrecedingComments(Yaml.Mapping.Entry entry) {
-            // In OpenRewrite, we can check the source lines around this entry
-            // This is a simplified version - in practice, you'd need to check
-            // the actual source text and comments more carefully
-
-            // Check if we're in a sequence entry (step) that might have comments
-            Cursor current = getCursor();
-            while (current != null) {
-                Object value = current.getValue();
-                if (value instanceof Yaml.Sequence.Entry) {
-                    Yaml.Sequence.Entry seqEntry = (Yaml.Sequence.Entry) value;
-                    String seqPrefix = seqEntry.getPrefix();
-                    if (seqPrefix != null && containsVersionComment(seqPrefix)) {
-                        return true;
-                    }
-                }
-                current = current.getParent();
-            }
-
             return false;
         }
     }

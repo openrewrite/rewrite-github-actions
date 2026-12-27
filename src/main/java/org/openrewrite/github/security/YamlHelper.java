@@ -18,7 +18,10 @@ package org.openrewrite.github.security;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.openrewrite.Cursor;
 import org.openrewrite.yaml.tree.Yaml;
+
+import java.util.List;
 
 /**
  * Utility class containing common patterns for working with YAML LST in OpenRewrite recipes.
@@ -93,5 +96,52 @@ final class YamlHelper {
      */
     public static boolean isLocalOrDockerUses(String usesValue) {
         return usesValue.startsWith("./") || usesValue.startsWith("$/") || usesValue.startsWith("docker://");
+    }
+
+    /**
+     * The whitespace and comment that follow a mapping entry on its last line. The parser keeps them at the start of
+     * the prefix of whatever comes next, which may be a sibling of the entry, a sibling of a parent or the document end.
+     */
+    public static String getTrailingComment(Cursor entryCursor) {
+        Cursor cursor = entryCursor;
+        while (!(cursor.getValue() instanceof Yaml.Document)) {
+            Yaml current = cursor.getValue();
+            cursor = cursor.getParentTreeCursor();
+            String next = null;
+            if (cursor.getValue() instanceof Yaml.Mapping) {
+                Yaml.Mapping mapping = cursor.getValue();
+                Yaml.Mapping.Entry sibling = findNext(mapping.getEntries(), current);
+                next = sibling == null ? mapping.getClosingBracePrefix() : sibling.getPrefix();
+            } else if (cursor.getValue() instanceof Yaml.Sequence) {
+                Yaml.Sequence sequence = cursor.getValue();
+                Yaml.Sequence.Entry sibling = findNext(sequence.getEntries(), current);
+                next = sibling == null ? sequence.getClosingBracketPrefix() : sibling.getPrefix();
+            }
+            if (next != null) {
+                return firstLine(next);
+            }
+        }
+        return firstLine(((Yaml.Document) cursor.getValue()).getEnd().getPrefix());
+    }
+
+    /**
+     * The comments on the lines above an element. The first line of its prefix belongs to the element before it.
+     */
+    public static String getCommentsAbove(String prefix) {
+        return prefix.substring(firstLine(prefix).length());
+    }
+
+    public static String firstLine(String prefix) {
+        int newline = prefix.indexOf('\n');
+        return newline < 0 ? prefix : prefix.substring(0, newline);
+    }
+
+    private static <Y extends Yaml> @Nullable Y findNext(List<Y> siblings, Yaml current) {
+        for (int i = 0; i < siblings.size() - 1; i++) {
+            if (siblings.get(i).getId().equals(current.getId())) {
+                return siblings.get(i + 1);
+            }
+        }
+        return null;
     }
 }
