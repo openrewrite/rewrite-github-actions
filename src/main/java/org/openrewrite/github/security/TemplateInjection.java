@@ -29,7 +29,9 @@ import org.openrewrite.yaml.YamlIsoVisitor;
 import org.openrewrite.yaml.tree.Yaml;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -66,13 +68,15 @@ public class TemplateInjection extends Recipe {
             "steps\\.[^.]+\\.outputs\\.[^\\s}]+"
     );
 
-    // Actions known to have code injection sinks
-    private static final Set<String> CODE_INJECTION_ACTIONS = new HashSet<>(Arrays.asList(
-            "actions/github-script",
-            "amadevus/pwsh-script",
-            "jannekem/run-python-script-action",
-            "cardinalby/js-eval-action"
-    ));
+    // Actions known to have code injection sinks, and the input that each runs as code
+    private static final Map<String, String> CODE_INJECTION_ACTIONS = new HashMap<>();
+
+    static {
+        CODE_INJECTION_ACTIONS.put("actions/github-script", "script");
+        CODE_INJECTION_ACTIONS.put("amadevus/pwsh-script", "script");
+        CODE_INJECTION_ACTIONS.put("jannekem/run-python-script-action", "script");
+        CODE_INJECTION_ACTIONS.put("cardinalby/js-eval-action", "expression");
+    }
 
     // Expression pattern to find GitHub Actions expressions
     private static final Pattern EXPRESSION_PATTERN = Pattern.compile(
@@ -143,13 +147,15 @@ public class TemplateInjection extends Recipe {
                 return entry;
             }
 
-            // Check if this is a code injection action
-            for (String dangerousAction : CODE_INJECTION_ACTIONS) {
-                if (usesValue.startsWith(dangerousAction)) {
-                    // Flag the use of a code injection action as potentially dangerous
-                    return SearchResult.found(entry,
-                            "This action runs its script as code, so any user input expanded into that script can run too. " +
-                                    "Pass such values through environment variables.");
+            Yaml.Mapping step = getCursor().getParentTreeCursor().getValue();
+            for (Map.Entry<String, String> action : CODE_INJECTION_ACTIONS.entrySet()) {
+                if (usesValue.startsWith(action.getKey())) {
+                    String code = YamlHelper.findNestedScalarValue(step, "with", action.getValue());
+                    if (code != null && findVulnerableContext(code) != null) {
+                        return SearchResult.found(entry,
+                                "This action runs its `" + action.getValue() + "` input as code, and a value that a user may control " +
+                                        "is expanded into it. Pass that value through an environment variable instead.");
+                    }
                 }
             }
 
