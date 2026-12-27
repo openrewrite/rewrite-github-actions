@@ -17,12 +17,15 @@ package org.openrewrite.github.security;
 
 import lombok.EqualsAndHashCode;
 import lombok.Value;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.github.IsGitHubActionsFile;
 import org.openrewrite.marker.SearchResult;
 import org.openrewrite.yaml.YamlIsoVisitor;
 import org.openrewrite.yaml.tree.Yaml;
 
+import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Value
@@ -97,7 +100,8 @@ public class RefVersionMismatch extends Recipe {
                 return entry; // Not a commit SHA
             }
 
-            if (hasVersionComment(entry)) {
+            String versionComment = findVersionComment(entry);
+            if (versionComment != null && !isKnownVersion(parts[0], version, versionComment)) {
                 return SearchResult.found(entry,
                         "This action is pinned to a commit SHA, and its version comment may not match. " +
                                 "Check that the SHA is the commit for that version.");
@@ -106,24 +110,53 @@ public class RefVersionMismatch extends Recipe {
             return entry;
         }
 
-        private boolean hasVersionComment(Yaml.Mapping.Entry entry) {
-            if (containsVersionComment(YamlHelper.getTrailingComment(getCursor())) ||
-                    containsVersionComment(YamlHelper.getCommentsAbove(entry.getPrefix()))) {
-                return true;
+        private @Nullable String findVersionComment(Yaml.Mapping.Entry entry) {
+            String found = findVersion(YamlHelper.getTrailingComment(getCursor()));
+            if (found == null) {
+                found = findVersion(YamlHelper.getCommentsAbove(entry.getPrefix()));
             }
-
-            // A comment above the step belongs to its action as well
-            Yaml.Sequence.Entry step = getCursor().firstEnclosing(Yaml.Sequence.Entry.class);
-            return step != null && containsVersionComment(YamlHelper.getCommentsAbove(step.getPrefix()));
+            if (found == null) {
+                // A comment above the step belongs to its action as well
+                Yaml.Sequence.Entry step = getCursor().firstEnclosing(Yaml.Sequence.Entry.class);
+                found = step == null ? null : findVersion(YamlHelper.getCommentsAbove(step.getPrefix()));
+            }
+            return found;
         }
 
-        private boolean containsVersionComment(String text) {
+        private @Nullable String findVersion(String text) {
             for (Pattern pattern : VERSION_COMMENT_PATTERNS) {
-                if (pattern.matcher(text).find()) {
-                    return true;
+                Matcher matcher = pattern.matcher(text);
+                if (matcher.find()) {
+                    return matcher.group(1);
+                }
+            }
+            return null;
+        }
+
+        /**
+         * Whether the built-in mapping has the commit as the version in the comment, or as a release of it, such as
+         * {@code v4.1.0} for {@code v4}.
+         */
+        private boolean isKnownVersion(String action, String sha, String versionComment) {
+            String prefix = action + "@";
+            String version = stripV(versionComment);
+            for (Map.Entry<String, String> known : KnownShas.BY_REF.entrySet()) {
+                if (sha.equals(known.getValue()) && known.getKey().startsWith(prefix)) {
+                    String knownVersion = stripV(known.getKey().substring(prefix.length()));
+                    if (knownVersion.equals(version) || knownVersion.startsWith(version + ".")) {
+                        return true;
+                    }
                 }
             }
             return false;
         }
+
+        private String stripV(String version) {
+            return version.replaceFirst("^[vV]", "");
+        }
+    }
+
+    private static class KnownShas {
+        static final Map<String, String> BY_REF = PinGitHubActionsToSha.loadKnownShas();
     }
 }
