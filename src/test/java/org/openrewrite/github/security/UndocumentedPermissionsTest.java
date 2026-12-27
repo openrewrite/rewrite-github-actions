@@ -49,7 +49,7 @@ class UndocumentedPermissionsTest implements RewriteTest {
             """
               name: Test Workflow
               on: push
-              ~~(If no comment says why this workflow needs these permissions, add one.)~~>permissions:
+              ~~(No comment says why this workflow needs `contents: write`, `packages: read`. Add one.)~~>permissions:
                 contents: write
                 packages: read
               jobs:
@@ -84,7 +84,7 @@ class UndocumentedPermissionsTest implements RewriteTest {
               jobs:
                 test:
                   runs-on: ubuntu-latest
-                  ~~(If no comment says why this job needs these permissions, add one.)~~>permissions:
+                  ~~(No comment says why this job needs `contents: write`. Add one.)~~>permissions:
                     contents: write
                   steps:
                     - uses: actions/checkout@v4
@@ -96,8 +96,6 @@ class UndocumentedPermissionsTest implements RewriteTest {
 
     @Test
     void shouldNotFlagDocumentedPermissions() {
-        // TODO: This test currently fails due to comment detection issues
-        // For now, expect the workflow permissions to be flagged until comment detection is fixed
         rewriteRun(
           yaml(
             """
@@ -113,19 +111,6 @@ class UndocumentedPermissionsTest implements RewriteTest {
                   steps:
                     - uses: actions/checkout@v4
               """,
-            """
-              name: Test Workflow
-              on: push
-              # Required to publish packages to GitHub Packages
-              ~~(If no comment says why this workflow needs these permissions, add one.)~~>permissions:
-                contents: write
-                packages: read
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
         );
@@ -133,8 +118,6 @@ class UndocumentedPermissionsTest implements RewriteTest {
 
     @Test
     void shouldNotFlagDocumentedJobPermissions() {
-        // TODO: This test currently fails due to comment detection issues
-        // For now, expect the job permissions to be flagged until comment detection is fixed
         rewriteRun(
           yaml(
             """
@@ -145,18 +128,6 @@ class UndocumentedPermissionsTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   # Needed to write test results
                   permissions:
-                    contents: write
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  # Needed to write test results
-                  ~~(If no comment says why this job needs these permissions, add one.)~~>permissions:
                     contents: write
                   steps:
                     - uses: actions/checkout@v4
@@ -193,19 +164,19 @@ class UndocumentedPermissionsTest implements RewriteTest {
             """
               name: Test Workflow
               on: push
-              ~~(If no comment says why this workflow needs these permissions, add one.)~~>permissions:
+              ~~(No comment says why this workflow needs `contents: write`. Add one.)~~>permissions:
                 contents: write
               jobs:
                 test:
                   runs-on: ubuntu-latest
-                  ~~(If no comment says why this job needs these permissions, add one.)~~>permissions:
+                  ~~(No comment says why this job needs `packages: read`. Add one.)~~>permissions:
                     packages: read
                   steps:
                     - uses: actions/checkout@v4
                 deploy:
                   runs-on: ubuntu-latest
                   # This job needs write access for deployment
-                  ~~(If no comment says why this job needs these permissions, add one.)~~>permissions:
+                  permissions:
                     contents: write
                   steps:
                     - uses: actions/checkout@v4
@@ -245,6 +216,152 @@ class UndocumentedPermissionsTest implements RewriteTest {
                   read: true
               """,
             sourceSpecs -> sourceSpecs.path("config.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldNotFlagPermissionsWithTheirOwnComments() {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              permissions:
+                contents: write  # Needed to create releases
+                # Needed to read existing package metadata
+                packages: read
+                issues: write    # Needed to create issue comments
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/checkout@v4
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldNotFlagCommentOnThePermissionsLine() {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              permissions: # Needed to create releases
+                contents: write
+                packages: read
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/checkout@v4
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldFlagWhenOnePermissionHasNoComment() {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              permissions:
+                contents: write  # Needed to create releases
+                packages: read
+                issues: write
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/checkout@v4
+              """,
+            """
+              on: push
+              ~~(No comment says why this workflow needs `packages: read`, `issues: write`. Add one.)~~>permissions:
+                contents: write  # Needed to create releases
+                packages: read
+                issues: write
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/checkout@v4
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldNotTakeTheCommentOfThePreviousLine() {
+        rewriteRun(
+          yaml(
+            """
+              on: push # Every branch
+              permissions:
+                contents: write
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/checkout@v4
+              """,
+            """
+              on: push # Every branch
+              ~~(No comment says why this workflow needs `contents: write`. Add one.)~~>permissions:
+                contents: write
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/checkout@v4
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldNotFlagPermissionsThatNeedNoExplanation() {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              permissions: {}
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  permissions:
+                    contents: read
+                    packages: none
+                  steps:
+                    - uses: actions/checkout@v4
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldNotFlagInputNamedPermissions() {
+        rewriteRun(
+          yaml(
+            """
+              on:
+                workflow_call:
+                  inputs:
+                    permissions:
+                      type: string
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/checkout@v4
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
         );
     }
