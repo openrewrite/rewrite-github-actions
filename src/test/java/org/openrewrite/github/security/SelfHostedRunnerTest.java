@@ -49,7 +49,7 @@ class SelfHostedRunnerTest implements RewriteTest {
               on: push
               jobs:
                 test:
-                  ~~(Uses self-hosted runner which may have security implications in public repositories. Ensure runners are ephemeral and properly isolated.)~~>runs-on: [self-hosted, linux, x64]
+                  ~~(A self-hosted runner can keep state between runs, which is a risk in a public repository. Use ephemeral, isolated runners.)~~>runs-on: [self-hosted, linux, x64]
                   steps:
                     - uses: actions/checkout@v4
               """,
@@ -76,7 +76,7 @@ class SelfHostedRunnerTest implements RewriteTest {
               on: push
               jobs:
                 test:
-                  ~~(Uses self-hosted runner which may have security implications in public repositories. Ensure runners are ephemeral and properly isolated.)~~>runs-on: self-hosted
+                  ~~(A self-hosted runner can keep state between runs, which is a risk in a public repository. Use ephemeral, isolated runners.)~~>runs-on: self-hosted
                   steps:
                     - uses: actions/checkout@v4
               """,
@@ -106,7 +106,7 @@ class SelfHostedRunnerTest implements RewriteTest {
               on: push
               jobs:
                 test:
-                  ~~(Expression may expand to self-hosted runner. Verify that self-hosted runners are properly secured.)~~>runs-on: ${{ matrix.runner }}
+                  ~~(The matrix can put this job on a self-hosted runner, which is a risk in a public repository. Use ephemeral, isolated runners.)~~>runs-on: ${{ matrix.runner }}
                   strategy:
                     matrix:
                       runner: [ubuntu-latest, self-hosted]

@@ -59,8 +59,8 @@ public class HardcodedCredentials extends Recipe {
                 String passwordValue = getPasswordValue(mappingEntry);
                 if (passwordValue != null && isHardcodedPassword(passwordValue)) {
                     return SearchResult.found(mappingEntry,
-                            "Container registry password '" + passwordValue + "' appears to be hardcoded. " +
-                                    "Use secrets (e.g., ${{ secrets.REGISTRY_PASSWORD }}) instead.");
+                            "This password is hardcoded in the workflow. " +
+                                    "Read it from a secret, such as `${{ secrets.REGISTRY_PASSWORD }}`.");
                 }
             }
 

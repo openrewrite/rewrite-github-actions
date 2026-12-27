@@ -175,7 +175,7 @@ public class TrustedPublishing extends Recipe {
 
             if (hasPassword && isTrustedRegistry) {
                 return SearchResult.found(entry,
-                        "Uses manual credentials instead of trusted publishing. Consider using OIDC trusted publishing for better security.");
+                        "This step sets up manual credentials for publishing. Use trusted publishing instead, which uses short-lived OIDC tokens.");
             }
 
             return entry;
@@ -209,7 +209,7 @@ public class TrustedPublishing extends Recipe {
 
             if (explicitlyDisabled) {
                 return SearchResult.found(entry,
-                        "Uses manual credentials instead of trusted publishing. Consider using OIDC trusted publishing for better security.");
+                        "This step sets up manual credentials for publishing. Use trusted publishing instead, which uses short-lived OIDC tokens.");
             }
 
             return entry;
@@ -252,7 +252,7 @@ public class TrustedPublishing extends Recipe {
 
             if (hasApiToken && isRubyGemsServer) {
                 return SearchResult.found(entry,
-                        "Uses manual credentials instead of trusted publishing. Consider using OIDC trusted publishing for better security.");
+                        "This step sets up manual credentials for publishing. Use trusted publishing instead, which uses short-lived OIDC tokens.");
             }
 
             return entry;
@@ -300,7 +300,7 @@ public class TrustedPublishing extends Recipe {
 
             if (isNpmRegistry && hasAlwaysAuth) {
                 return SearchResult.found(entry,
-                        "Uses manual credentials instead of trusted publishing. Consider using OIDC trusted publishing for better security.");
+                        "This step sets up manual credentials for publishing. Use trusted publishing instead, which uses short-lived OIDC tokens.");
             }
 
             return entry;
@@ -316,7 +316,7 @@ public class TrustedPublishing extends Recipe {
             for (Pattern pattern : MANUAL_PUBLISH_PATTERNS) {
                 if (pattern.matcher(runCommand).find()) {
                     return SearchResult.found(entry,
-                            "Manual publishing command detected. Consider using trusted publishing actions instead.");
+                            "If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.");
                 }
             }
 
@@ -430,22 +430,27 @@ public class TrustedPublishing extends Recipe {
 
                     // Flag password entries
                     if ("password".equals(keyValue)) {
-                        return SearchResult.found(entry, "Manual credential used here");
+                        return SearchResult.found(entry,
+                                "This step uses a password. A registry that supports trusted publishing doesn't need one.");
                     }
 
                     // Flag setup-trusted-publisher: false
                     if ("setup-trusted-publisher".equals(keyValue) && "false".equals(value)) {
-                        return SearchResult.found(entry, "Manual credential used here");
+                        return SearchResult.found(entry,
+                                "This turns off trusted publishing, so the step needs manual credentials.");
                     }
 
                     // Flag always-auth: true for npm
                     if ("always-auth".equals(keyValue) && "true".equals(value)) {
-                        return SearchResult.found(entry, "Manual credential used here");
+                        return SearchResult.found(entry,
+                                "`always-auth` sends the npm token with every request. " +
+                                        "A registry that supports trusted publishing doesn't need a token.");
                     }
 
                     // Flag api-token entries
                     if ("api-token".equals(keyValue)) {
-                        return SearchResult.found(entry, "Manual credential used here");
+                        return SearchResult.found(entry,
+                                "This step uses an API token. A registry that supports trusted publishing doesn't need one.");
                     }
                 }
             }

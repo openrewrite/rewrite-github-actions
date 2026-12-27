@@ -58,8 +58,8 @@ class ArtifactSecurityTest implements RewriteTest {
                 build:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Checkout step does not disable credential persistence, which may expose credentials in artifacts.)~~>uses: actions/checkout@v4
-                    - ~~(Uploading potentially sensitive paths that may contain credentials or configuration files.)~~>uses: actions/upload-artifact@v3
+                    - ~~(This checkout leaves the Git credentials on disk, and this workflow uploads artifacts that could include them. Set `persist-credentials: false`.)~~>uses: actions/checkout@v4
+                    - ~~(The path uploaded here may contain credentials or configuration files. Upload only the files you need.)~~>uses: actions/upload-artifact@v3
                       with:
                         name: build-output
                         path: |
@@ -95,7 +95,7 @@ class ArtifactSecurityTest implements RewriteTest {
                 upload:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Uploading potentially sensitive paths that may contain credentials or configuration files.)~~>uses: actions/upload-artifact@v3
+                    - ~~(The path uploaded here may contain credentials or configuration files. Upload only the files you need.)~~>uses: actions/upload-artifact@v3
                       with:
                         name: sensitive-data
                         path: /etc/passwd
@@ -131,7 +131,7 @@ class ArtifactSecurityTest implements RewriteTest {
                 upload:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Uploading potentially sensitive paths that may contain credentials or configuration files.)~~>uses: actions/upload-artifact@v3
+                    - ~~(The path uploaded here may contain credentials or configuration files. Upload only the files you need.)~~>uses: actions/upload-artifact@v3
                       with:
                         name: logs
                         path: |
@@ -170,10 +170,10 @@ class ArtifactSecurityTest implements RewriteTest {
                 build:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Checkout step explicitly enables credential persistence, which may expose credentials in artifacts.)~~>uses: actions/checkout@v4
+                    - ~~(`persist-credentials: true` leaves the Git credentials on disk, and this workflow uploads artifacts that could include them. Set it to `false`.)~~>uses: actions/checkout@v4
                       with:
                         persist-credentials: true
-                    - ~~(Uploading potentially sensitive paths that may contain credentials or configuration files.)~~>uses: actions/upload-artifact@v3
+                    - ~~(The path uploaded here may contain credentials or configuration files. Upload only the files you need.)~~>uses: actions/upload-artifact@v3
                       with:
                         name: source
                         path: .

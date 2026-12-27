@@ -70,12 +70,13 @@ public class SelfHostedRunner extends Recipe {
         private Yaml.Mapping.Entry checkRunsOnValue(Yaml.Mapping.Entry entry, String runsOnValue) {
             if ("self-hosted".equals(runsOnValue)) {
                 return SearchResult.found(entry,
-                        "Uses self-hosted runner which may have security implications in public repositories. " +
-                                "Ensure runners are ephemeral and properly isolated.");
+                        "A self-hosted runner can keep state between runs, which is a risk in a public repository. " +
+                                "Use ephemeral, isolated runners.");
             }
             if (runsOnValue.contains("${{") && containsSelfHostedInMatrix(runsOnValue)) {
                 return SearchResult.found(entry,
-                        "Expression may expand to self-hosted runner. Verify that self-hosted runners are properly secured.");
+                        "The matrix can put this job on a self-hosted runner, which is a risk in a public repository. " +
+                                "Use ephemeral, isolated runners.");
             }
 
             return entry;
@@ -85,8 +86,8 @@ public class SelfHostedRunner extends Recipe {
             String firstValue = YamlHelper.getScalarValue(sequence.getEntries().get(0).getBlock());
             if ("self-hosted".equals(firstValue)) {
                 return SearchResult.found(entry,
-                        "Uses self-hosted runner which may have security implications in public repositories. " +
-                                "Ensure runners are ephemeral and properly isolated.");
+                        "A self-hosted runner can keep state between runs, which is a risk in a public repository. " +
+                                "Use ephemeral, isolated runners.");
             }
 
             return entry;

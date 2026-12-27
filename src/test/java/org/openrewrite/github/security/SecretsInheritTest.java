@@ -49,7 +49,7 @@ class SecretsInheritTest implements RewriteTest {
               jobs:
                 call-workflow:
                   uses: ./.github/workflows/reusable.yml
-                  ~~(This reusable workflow unconditionally inherits all parent secrets. Consider explicitly passing only the required secrets to follow the principle of least privilege and reduce the risk of secret exposure to called workflows.)~~>secrets: inherit
+                  ~~(`secrets: inherit` passes every secret of the caller to the called workflow. Pass only the ones it needs.)~~>secrets: inherit
                   with:
                     environment: production
               """,
@@ -107,7 +107,7 @@ class SecretsInheritTest implements RewriteTest {
                 deploy:
                   needs: build
                   uses: ./.github/workflows/deploy.yml
-                  ~~(This reusable workflow unconditionally inherits all parent secrets. Consider explicitly passing only the required secrets to follow the principle of least privilege and reduce the risk of secret exposure to called workflows.)~~>secrets: inherit
+                  ~~(`secrets: inherit` passes every secret of the caller to the called workflow. Pass only the ones it needs.)~~>secrets: inherit
                   with:
                     environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
 
@@ -148,14 +148,14 @@ class SecretsInheritTest implements RewriteTest {
               jobs:
                 deploy-staging:
                   uses: ./.github/workflows/deploy.yml
-                  ~~(This reusable workflow unconditionally inherits all parent secrets. Consider explicitly passing only the required secrets to follow the principle of least privilege and reduce the risk of secret exposure to called workflows.)~~>secrets: inherit
+                  ~~(`secrets: inherit` passes every secret of the caller to the called workflow. Pass only the ones it needs.)~~>secrets: inherit
                   with:
                     environment: staging
 
                 deploy-production:
                   needs: deploy-staging
                   uses: ./.github/workflows/deploy.yml
-                  ~~(This reusable workflow unconditionally inherits all parent secrets. Consider explicitly passing only the required secrets to follow the principle of least privilege and reduce the risk of secret exposure to called workflows.)~~>secrets: inherit
+                  ~~(`secrets: inherit` passes every secret of the caller to the called workflow. Pass only the ones it needs.)~~>secrets: inherit
                   with:
                     environment: production
               """,
@@ -182,7 +182,7 @@ class SecretsInheritTest implements RewriteTest {
               jobs:
                 call-external-workflow:
                   uses: org/repo/.github/workflows/reusable.yml@v1
-                  ~~(This reusable workflow unconditionally inherits all parent secrets. Consider explicitly passing only the required secrets to follow the principle of least privilege and reduce the risk of secret exposure to called workflows.)~~>secrets: inherit
+                  ~~(`secrets: inherit` passes every secret of the caller to the called workflow. Pass only the ones it needs.)~~>secrets: inherit
                   with:
                     config: value
               """,
@@ -211,7 +211,7 @@ class SecretsInheritTest implements RewriteTest {
                 conditional-deploy:
                   if: github.ref == 'refs/heads/main'
                   uses: ./.github/workflows/deploy.yml
-                  ~~(This reusable workflow unconditionally inherits all parent secrets. Consider explicitly passing only the required secrets to follow the principle of least privilege and reduce the risk of secret exposure to called workflows.)~~>secrets: inherit
+                  ~~(`secrets: inherit` passes every secret of the caller to the called workflow. Pass only the ones it needs.)~~>secrets: inherit
                   with:
                     environment: production
               """,

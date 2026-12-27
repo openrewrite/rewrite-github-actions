@@ -56,7 +56,7 @@ class CachePoisoningTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v4
-                    - ~~(Action 'actions/cache' uses caching in a workflow that publishes artifacts. This could lead to cache poisoning where malicious content gets cached and included in published artifacts. Consider disabling caching for this step or using read-only cache mode.)~~>uses: actions/cache@v4
+                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: actions/cache@v4
                       with:
                         path: ~/.cargo
                         key: cargo-${{ hashFiles('Cargo.lock') }}
@@ -98,7 +98,7 @@ class CachePoisoningTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v4
-                    - ~~(Action 'actions/setup-node' uses caching in a workflow that publishes artifacts. This could lead to cache poisoning where malicious content gets cached and included in published artifacts. Consider disabling caching for this step or using read-only cache mode.)~~>uses: actions/setup-node@v4
+                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: actions/setup-node@v4
                       with:
                         node-version: '18'
                         cache: npm
@@ -140,7 +140,7 @@ class CachePoisoningTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v4
-                    - ~~(Action 'actions/setup-go' uses caching in a workflow that publishes artifacts. This could lead to cache poisoning where malicious content gets cached and included in published artifacts. Consider disabling caching for this step or using read-only cache mode.)~~>uses: actions/setup-go@v4
+                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: actions/setup-go@v4
                       with:
                         go-version: '1.21'
                         cache: true
@@ -181,7 +181,7 @@ class CachePoisoningTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v4
-                    - ~~(Action 'actions/setup-python' uses caching in a workflow that publishes artifacts. This could lead to cache poisoning where malicious content gets cached and included in published artifacts. Consider disabling caching for this step or using read-only cache mode.)~~>uses: actions/setup-python@v4
+                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: actions/setup-python@v4
                       with:
                         python-version: '3.11'
                         cache: pip
@@ -225,12 +225,12 @@ class CachePoisoningTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v4
-                    - ~~(Action 'actions/cache' uses caching in a workflow that publishes artifacts. This could lead to cache poisoning where malicious content gets cached and included in published artifacts. Consider disabling caching for this step or using read-only cache mode.)~~>uses: actions/cache@v4
+                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: actions/cache@v4
                       with:
                         path: ~/.cargo
                         key: cargo-${{ hashFiles('Cargo.lock') }}
-                    - ~~(Action 'Swatinem/rust-cache' uses caching in a workflow that publishes artifacts. This could lead to cache poisoning where malicious content gets cached and included in published artifacts. Consider disabling caching for this step or using read-only cache mode.)~~>uses: Swatinem/rust-cache@v2
-                    - ~~(Action 'actions/setup-node' uses caching in a workflow that publishes artifacts. This could lead to cache poisoning where malicious content gets cached and included in published artifacts. Consider disabling caching for this step or using read-only cache mode.)~~>uses: actions/setup-node@v4
+                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: Swatinem/rust-cache@v2
+                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: actions/setup-node@v4
                       with:
                         cache: npm
                     - run: cargo build --release
@@ -338,7 +338,7 @@ class CachePoisoningTest implements RewriteTest {
                       target: [x86_64-unknown-linux-gnu, aarch64-apple-darwin]
                   steps:
                     - uses: actions/checkout@v4
-                    - ~~(Action 'actions-rust-lang/setup-rust-toolchain' uses caching in a workflow that publishes artifacts. This could lead to cache poisoning where malicious content gets cached and included in published artifacts. Consider disabling caching for this step or using read-only cache mode.)~~>uses: actions-rust-lang/setup-rust-toolchain@v1
+                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: actions-rust-lang/setup-rust-toolchain@v1
                       with:
                         cache: true
                     - run: cargo build --target ${{ matrix.target }}
@@ -390,8 +390,8 @@ class CachePoisoningTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v4
-                    - ~~(Action 'docker/setup-buildx-action' uses caching in a workflow that publishes artifacts. This could lead to cache poisoning where malicious content gets cached and included in published artifacts. Consider disabling caching for this step or using read-only cache mode.)~~>uses: docker/setup-buildx-action@v3
-                    - ~~(Action 'actions/cache' uses caching in a workflow that publishes artifacts. This could lead to cache poisoning where malicious content gets cached and included in published artifacts. Consider disabling caching for this step or using read-only cache mode.)~~>uses: actions/cache@v4
+                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: docker/setup-buildx-action@v3
+                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: actions/cache@v4
                       with:
                         path: /tmp/.buildx-cache
                         key: buildx-${{ github.sha }}

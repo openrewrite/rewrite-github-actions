@@ -140,10 +140,9 @@ public class GitHubEnv extends Recipe {
                     if (runContent != null && usesGitHubEnv(runContent)) {
                         String envVar = getEnvironmentVariable(runContent);
                         return SearchResult.found(mappingEntry,
-                                String.format("Write to %s may allow code execution in a workflow with dangerous triggers. " +
-                                        "This can lead to code injection when the written content includes user-controlled data. " +
-                                        "Ensure any dynamic content is properly sanitized or avoid writing to environment files " +
-                                        "in workflows triggered by untrusted events.", envVar));
+                                String.format("An untrusted event can trigger this workflow, and this step writes to %s. " +
+                                        "Anything a user controls in that value can run code in later steps. " +
+                                        "Sanitize it or don't write it here.", envVar));
                     }
                 }
 
@@ -183,12 +182,12 @@ public class GitHubEnv extends Recipe {
 
             private String getEnvironmentVariable(String runContent) {
                 if (runContent.toUpperCase().contains("GITHUB_ENV")) {
-                    return "GITHUB_ENV";
+                    return "`GITHUB_ENV`";
                 }
                 if (runContent.toUpperCase().contains("GITHUB_PATH")) {
-                    return "GITHUB_PATH";
+                    return "`GITHUB_PATH`";
                 }
-                return "environment file";
+                return "an environment file";
             }
         });
     }

@@ -57,7 +57,7 @@ class HardcodedCredentialsTest implements RewriteTest {
                     image: my-registry/image:latest
                     credentials:
                       username: user
-                      ~~(Container registry password 'hardcoded-password' appears to be hardcoded. Use secrets (e.g., ${{ secrets.REGISTRY_PASSWORD }}) instead.)~~>password: hardcoded-password
+                      ~~(This password is hardcoded in the workflow. Read it from a secret, such as `${{ secrets.REGISTRY_PASSWORD }}`.)~~>password: hardcoded-password
                   steps:
                     - run: echo "test"
               """,
@@ -94,7 +94,7 @@ class HardcodedCredentialsTest implements RewriteTest {
                       image: redis:latest
                       credentials:
                         username: redis-user
-                        ~~(Container registry password 'my-secret-password' appears to be hardcoded. Use secrets (e.g., ${{ secrets.REGISTRY_PASSWORD }}) instead.)~~>password: my-secret-password
+                        ~~(This password is hardcoded in the workflow. Read it from a secret, such as `${{ secrets.REGISTRY_PASSWORD }}`.)~~>password: my-secret-password
                   steps:
                     - run: echo "test"
               """,
@@ -140,18 +140,18 @@ class HardcodedCredentialsTest implements RewriteTest {
                     image: my-registry/image:latest
                     credentials:
                       username: user
-                      ~~(Container registry password 'hardcoded1' appears to be hardcoded. Use secrets (e.g., ${{ secrets.REGISTRY_PASSWORD }}) instead.)~~>password: hardcoded1
+                      ~~(This password is hardcoded in the workflow. Read it from a secret, such as `${{ secrets.REGISTRY_PASSWORD }}`.)~~>password: hardcoded1
                   services:
                     redis:
                       image: redis:latest
                       credentials:
                         username: redis-user
-                        ~~(Container registry password 'hardcoded2' appears to be hardcoded. Use secrets (e.g., ${{ secrets.REGISTRY_PASSWORD }}) instead.)~~>password: hardcoded2
+                        ~~(This password is hardcoded in the workflow. Read it from a secret, such as `${{ secrets.REGISTRY_PASSWORD }}`.)~~>password: hardcoded2
                     postgres:
                       image: postgres:latest
                       credentials:
                         username: pg-user
-                        ~~(Container registry password 'hardcoded3' appears to be hardcoded. Use secrets (e.g., ${{ secrets.REGISTRY_PASSWORD }}) instead.)~~>password: hardcoded3
+                        ~~(This password is hardcoded in the workflow. Read it from a secret, such as `${{ secrets.REGISTRY_PASSWORD }}`.)~~>password: hardcoded3
                   steps:
                     - run: echo "test"
               """,

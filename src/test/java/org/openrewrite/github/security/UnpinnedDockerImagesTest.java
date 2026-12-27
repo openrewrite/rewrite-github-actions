@@ -53,7 +53,7 @@ class UnpinnedDockerImagesTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   container:
-                    ~~(Docker image 'node:18' is not pinned to a digest. Consider pinning to a specific digest for security and reproducibility.)~~>image: node:18
+                    ~~(This image isn't pinned, so the same name can pull different contents later. Pin it to a `sha256` digest.)~~>image: node:18
                   steps:
                     - uses: actions/checkout@v4
               """,
@@ -88,7 +88,7 @@ class UnpinnedDockerImagesTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   services:
                     postgres:
-                      ~~(Docker image 'postgres:15' is not pinned to a digest. Consider pinning to a specific digest for security and reproducibility.)~~>image: postgres:15
+                      ~~(This image isn't pinned, so the same name can pull different contents later. Pin it to a `sha256` digest.)~~>image: postgres:15
                       env:
                         POSTGRES_PASSWORD: postgres
                   steps:
@@ -121,7 +121,7 @@ class UnpinnedDockerImagesTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - name: Run in Docker
-                      ~~(Docker image 'docker://ubuntu:22.04' is not pinned to a digest. Consider pinning to a specific digest for security and reproducibility.)~~>image: docker://ubuntu:22.04
+                      ~~(This image isn't pinned, so the same name can pull different contents later. Pin it to a `sha256` digest.)~~>image: docker://ubuntu:22.04
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -150,7 +150,7 @@ class UnpinnedDockerImagesTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   container:
-                    ~~(Docker image 'node:18@sha256:invalid' is not pinned to a digest. Consider pinning to a specific digest for security and reproducibility.)~~>image: node:18@sha256:invalid
+                    ~~(This image isn't pinned, so the same name can pull different contents later. Pin it to a `sha256` digest.)~~>image: node:18@sha256:invalid
                   steps:
                     - uses: actions/checkout@v4
               """,
@@ -186,10 +186,10 @@ class UnpinnedDockerImagesTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   container:
-                    ~~(Docker image 'node:18' is not pinned to a digest. Consider pinning to a specific digest for security and reproducibility.)~~>image: node:18
+                    ~~(This image isn't pinned, so the same name can pull different contents later. Pin it to a `sha256` digest.)~~>image: node:18
                   services:
                     postgres:
-                      ~~(Docker image 'postgres:15' is not pinned to a digest. Consider pinning to a specific digest for security and reproducibility.)~~>image: postgres:15
+                      ~~(This image isn't pinned, so the same name can pull different contents later. Pin it to a `sha256` digest.)~~>image: postgres:15
                     redis:
                       image: redis:7@sha256:a6b8c8f0e01d86cc1a4d6f1c1c1d1a1d1a1d1a1d1a1d1a1d1a1d1a1d1a1d1a1d
                   steps:
@@ -216,7 +216,7 @@ class UnpinnedDockerImagesTest implements RewriteTest {
               description: Docker action
               runs:
                 using: docker
-                ~~(Docker image 'docker://alpine:3.18' is not pinned to a digest. Consider pinning to a specific digest for security and reproducibility.)~~>image: docker://alpine:3.18
+                ~~(This image isn't pinned, so the same name can pull different contents later. Pin it to a `sha256` digest.)~~>image: docker://alpine:3.18
               """,
             spec -> spec.path(".github/actions/lint/action.yml")
           )

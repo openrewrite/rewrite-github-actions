@@ -48,7 +48,7 @@ class ExcessivePermissionsTest implements RewriteTest {
             """
               name: Test Workflow
               on: push
-              ~~(Uses 'write-all' permissions which grants excessive access. Consider using specific permissions instead.)~~>permissions: write-all
+              ~~(`write-all` grants write access to every scope. List only the permissions needed here.)~~>permissions: write-all
               jobs:
                 test:
                   runs-on: ubuntu-latest
@@ -77,7 +77,7 @@ class ExcessivePermissionsTest implements RewriteTest {
             """
               name: Test Workflow
               on: push
-              ~~(Uses 'read-all' permissions. Consider using specific permissions if only certain resources need to be accessed.)~~>permissions: read-all
+              ~~(`read-all` grants read access to every scope. List only the permissions needed here.)~~>permissions: read-all
               jobs:
                 test:
                   runs-on: ubuntu-latest
@@ -108,7 +108,7 @@ class ExcessivePermissionsTest implements RewriteTest {
             """
               name: Test Workflow
               on: push
-              ~~(Contains potentially excessive write permissions: contents: write (high risk), packages: write (high risk). Consider whether these permissions are necessary and if they can be scoped more narrowly.)~~>permissions:
+              ~~(This grants `contents: write` (high risk), `packages: write` (high risk). Remove any write access that isn't needed, or limit it to the job that needs it.)~~>permissions:
                 contents: write
                 packages: write
               jobs:
@@ -141,7 +141,7 @@ class ExcessivePermissionsTest implements RewriteTest {
             """
               name: Test Workflow
               on: push
-              ~~(Contains potentially excessive write permissions: checks: write (medium risk), discussions: write (medium risk). Consider whether these permissions are necessary and if they can be scoped more narrowly.)~~>permissions:
+              ~~(This grants `checks: write` (medium risk), `discussions: write` (medium risk). Remove any write access that isn't needed, or limit it to the job that needs it.)~~>permissions:
                 checks: write
                 discussions: write
               jobs:
@@ -175,7 +175,7 @@ class ExcessivePermissionsTest implements RewriteTest {
               jobs:
                 test:
                   runs-on: ubuntu-latest
-                  ~~(Uses 'write-all' permissions which grants excessive access. Consider using specific permissions instead.)~~>permissions: write-all
+                  ~~(`write-all` grants write access to every scope. List only the permissions needed here.)~~>permissions: write-all
                   steps:
                     - uses: actions/checkout@v4
               """,

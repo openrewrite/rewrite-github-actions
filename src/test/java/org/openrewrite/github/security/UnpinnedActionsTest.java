@@ -52,7 +52,7 @@ class UnpinnedActionsTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Action 'actions/checkout@v4' is not pinned to a commit SHA. Consider pinning to a specific commit for security and reproducibility.)~~>uses: actions/checkout@v4
+                    - ~~(This action isn't pinned to a commit, so its author can change what runs here. Pin it to a full commit SHA.)~~>uses: actions/checkout@v4
                       name: Checkout code
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
@@ -81,7 +81,7 @@ class UnpinnedActionsTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Action 'actions/checkout@main' is not pinned to a commit SHA. Consider pinning to a specific commit for security and reproducibility.)~~>uses: actions/checkout@main
+                    - ~~(This action isn't pinned to a commit, so its author can change what runs here. Pin it to a full commit SHA.)~~>uses: actions/checkout@main
                       name: Checkout code
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
@@ -110,7 +110,7 @@ class UnpinnedActionsTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Action 'actions/checkout' is not pinned to a commit SHA. Consider pinning to a specific commit for security and reproducibility.)~~>uses: actions/checkout
+                    - ~~(This action isn't pinned to a commit, so its author can change what runs here. Pin it to a full commit SHA.)~~>uses: actions/checkout
                       name: Checkout code
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
@@ -143,9 +143,9 @@ class UnpinnedActionsTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Action 'actions/checkout@v4' is not pinned to a commit SHA. Consider pinning to a specific commit for security and reproducibility.)~~>uses: actions/checkout@v4
+                    - ~~(This action isn't pinned to a commit, so its author can change what runs here. Pin it to a full commit SHA.)~~>uses: actions/checkout@v4
                       name: Checkout code
-                    - ~~(Action 'actions/setup-java@v3' is not pinned to a commit SHA. Consider pinning to a specific commit for security and reproducibility.)~~>uses: actions/setup-java@v3
+                    - ~~(This action isn't pinned to a commit, so its author can change what runs here. Pin it to a full commit SHA.)~~>uses: actions/setup-java@v3
                       name: Setup Java
                     - uses: actions/cache@b4ffde65f46336ab88eb53be808477a3936bae11
                       name: Cache dependencies

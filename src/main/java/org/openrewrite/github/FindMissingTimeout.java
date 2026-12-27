@@ -41,7 +41,7 @@ public class FindMissingTimeout extends Recipe {
                 Yaml.Mapping.Entry job = super.visitMappingEntry(entry, ctx);
                 if (new JsonPathMatcher("$.jobs.*").matches(getCursor()) &&
                         FindKey.find(job, "$..timeout-minutes").isEmpty()) {
-                    return SearchResult.found(job, "missing: $.jobs.*.timeout-minutes");
+                    return SearchResult.found(job, "This job has no timeout. Set `timeout-minutes` so that it can't hang.");
                 }
                 return job;
             }

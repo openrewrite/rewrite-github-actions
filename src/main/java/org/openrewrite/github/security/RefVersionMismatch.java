@@ -100,8 +100,8 @@ public class RefVersionMismatch extends Recipe {
             // Look for version comments in the surrounding context
             if (hasVersionComment(entry)) {
                 return SearchResult.found(entry,
-                        "Action is pinned to a commit SHA but has a version comment that may not match. " +
-                                "Verify the comment reflects the actual pinned version.");
+                        "This action is pinned to a commit SHA, and its version comment may not match. " +
+                                "Check that the SHA is the commit for that version.");
             }
 
             return entry;

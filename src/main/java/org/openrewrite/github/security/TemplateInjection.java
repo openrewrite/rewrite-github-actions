@@ -58,6 +58,9 @@ public class TemplateInjection extends Recipe {
             "github.head_ref"
     ));
 
+    // Stands for a dangerous context found inside a larger expression
+    private static final String COMPLEX_EXPRESSION = "complex expression";
+
     // Contexts that reference user-controllable step outputs
     private static final Pattern STEPS_OUTPUT_PATTERN = Pattern.compile(
             "steps\\.[^.]+\\.outputs\\.[^\\s}]+"
@@ -128,13 +131,7 @@ public class TemplateInjection extends Recipe {
             // Check for dangerous template expressions in run commands
             String vulnerableContext = findVulnerableContext(runCommand);
             if (vulnerableContext != null) {
-                String message;
-                if (vulnerableContext.startsWith("User-controlled input")) {
-                    message = "Potential template injection vulnerability. " + vulnerableContext + " used in run command without proper escaping.";
-                } else {
-                    message = "Potential template injection vulnerability. User-controlled input '" + vulnerableContext + "' used in run command without proper escaping.";
-                }
-                return SearchResult.found(entry, message);
+                return SearchResult.found(entry, injectionMessage(vulnerableContext, "command"));
             }
 
             return entry;
@@ -151,7 +148,8 @@ public class TemplateInjection extends Recipe {
                 if (usesValue.startsWith(dangerousAction)) {
                     // Flag the use of a code injection action as potentially dangerous
                     return SearchResult.found(entry,
-                            "Potential code injection in script input. User-controlled content in script execution context.");
+                            "This action runs its script as code, so any user input expanded into that script can run too. " +
+                                    "Pass such values through environment variables.");
                 }
             }
 
@@ -167,17 +165,24 @@ public class TemplateInjection extends Recipe {
             // Check for vulnerable contexts in the script content
             String vulnerableContext = findVulnerableContext(scriptContent);
             if (vulnerableContext != null) {
-                String message;
-                if (vulnerableContext.startsWith("User-controlled input")) {
-                    message = "Potential code injection in script. " + vulnerableContext + " used in script without proper escaping.";
-                } else {
-                    message = "Potential code injection in script. User-controlled input '" + vulnerableContext +
-                            "' used in script without proper escaping.";
-                }
-                return SearchResult.found(entry, message);
+                return SearchResult.found(entry, injectionMessage(vulnerableContext, "script"));
             }
 
             return entry;
+        }
+
+        private String injectionMessage(String vulnerableContext, String target) {
+            String fix = " Pass it through an environment variable instead.";
+            if (COMPLEX_EXPRESSION.equals(vulnerableContext)) {
+                return "This " + target + " uses user-controlled input inside an expression. " +
+                        "If the result contains that input, it can run arbitrary code." + fix;
+            }
+            if (vulnerableContext.startsWith("steps.")) {
+                return "`" + vulnerableContext + "` is pasted into this " + target + ". " +
+                        "If it can hold user input, that input can run arbitrary code." + fix;
+            }
+            return "`" + vulnerableContext + "` comes from the user and is pasted into this " + target +
+                    ", so it can run arbitrary code." + fix;
         }
 
         private @Nullable String findVulnerableContext(String content) {
@@ -189,7 +194,7 @@ public class TemplateInjection extends Recipe {
 
                 // Check for complex expressions containing dangerous contexts first
                 if (isComplexExpression(expression) && containsDangerousContextInExpression(expression)) {
-                    return "User-controlled input in complex expression";
+                    return COMPLEX_EXPRESSION;
                 }
 
                 // Check for directly dangerous contexts

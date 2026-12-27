@@ -46,7 +46,7 @@ class FindMissingTimeoutTest implements RewriteTest {
               """,
             """
               jobs:
-                ~~(missing: $.jobs.*.timeout-minutes)~~>build:
+                ~~(This job has no timeout. Set `timeout-minutes` so that it can't hang.)~~>build:
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v2
@@ -81,7 +81,7 @@ class FindMissingTimeoutTest implements RewriteTest {
               """,
             """
               jobs:
-                ~~(missing: $.jobs.*.timeout-minutes)~~>build:
+                ~~(This job has no timeout. Set `timeout-minutes` so that it can't hang.)~~>build:
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v2

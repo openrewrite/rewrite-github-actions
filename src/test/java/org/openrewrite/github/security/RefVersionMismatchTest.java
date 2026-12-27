@@ -53,7 +53,7 @@ class RefVersionMismatchTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     # tag=v3
-                    - ~~(Action is pinned to a commit SHA but has a version comment that may not match. Verify the comment reflects the actual pinned version.)~~>uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608
+                    - ~~(This action is pinned to a commit SHA, and its version comment may not match. Check that the SHA is the commit for that version.)~~>uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -82,7 +82,7 @@ class RefVersionMismatchTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     # version: v2.8.0
-                    - ~~(Action is pinned to a commit SHA but has a version comment that may not match. Verify the comment reflects the actual pinned version.)~~>uses: actions/setup-node@b39b52d1213e96004bfcb1c61a8a6fa8ab84f3e8
+                    - ~~(This action is pinned to a commit SHA, and its version comment may not match. Check that the SHA is the commit for that version.)~~>uses: actions/setup-node@b39b52d1213e96004bfcb1c61a8a6fa8ab84f3e8
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -111,7 +111,7 @@ class RefVersionMismatchTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     # v4.2.1
-                    - ~~(Action is pinned to a commit SHA but has a version comment that may not match. Verify the comment reflects the actual pinned version.)~~>uses: actions/upload-artifact@26f96dfa697d77e81fd5907df203aa23a56210a8
+                    - ~~(This action is pinned to a commit SHA, and its version comment may not match. Check that the SHA is the commit for that version.)~~>uses: actions/upload-artifact@26f96dfa697d77e81fd5907df203aa23a56210a8
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )

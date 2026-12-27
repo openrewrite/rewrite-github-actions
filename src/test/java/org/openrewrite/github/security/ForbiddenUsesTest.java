@@ -55,7 +55,7 @@ class ForbiddenUsesTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Action 'actions/checkout@v1' is known to have security vulnerabilities. Consider upgrading to a more recent version or using an alternative.)~~>uses: actions/checkout@v1
+                    - ~~(This action version has known security vulnerabilities. Upgrade it or use another action.)~~>uses: actions/checkout@v1
                       name: Checkout code
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
@@ -89,9 +89,9 @@ class ForbiddenUsesTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Action 'actions/checkout@v2' is known to have security vulnerabilities. Consider upgrading to a more recent version or using an alternative.)~~>uses: actions/checkout@v2
+                    - ~~(This action version has known security vulnerabilities. Upgrade it or use another action.)~~>uses: actions/checkout@v2
                       name: Checkout code
-                    - ~~(Action 'actions/setup-node@v1' is known to have security vulnerabilities. Consider upgrading to a more recent version or using an alternative.)~~>uses: actions/setup-node@v1
+                    - ~~(This action version has known security vulnerabilities. Upgrade it or use another action.)~~>uses: actions/setup-node@v1
                       name: Setup Node
                     - uses: actions/checkout@v4
                       name: Safe checkout
@@ -123,7 +123,7 @@ class ForbiddenUsesTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Action 'suspicious-org/download-and-run@v1' contains suspicious pattern 'download-and-run'. Review this action carefully for potential security risks.)~~>uses: suspicious-org/download-and-run@v1
+                    - ~~(The name of this action contains `download-and-run`, which is on the list of suspicious patterns. Check what it does before you trust it.)~~>uses: suspicious-org/download-and-run@v1
                       name: Run suspicious action
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
@@ -153,7 +153,7 @@ class ForbiddenUsesTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Action 'x/some-action@v1' is from a single-character organization 'x' which may be suspicious. Verify the action's authenticity.)~~>uses: x/some-action@v1
+                    - ~~(The owner of this action, `x`, has a one-character name, which is unusual. Check that the action is genuine.)~~>uses: x/some-action@v1
                       name: Suspicious action
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
@@ -189,7 +189,7 @@ class ForbiddenUsesTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Action 'custom-org/dangerous-action@v1' is known to have security vulnerabilities. Consider upgrading to a more recent version or using an alternative.)~~>uses: custom-org/dangerous-action@v1
+                    - ~~(This action version has known security vulnerabilities. Upgrade it or use another action.)~~>uses: custom-org/dangerous-action@v1
                       name: Custom dangerous action
                     - uses: actions/checkout@v4
                       name: Safe action
@@ -227,7 +227,7 @@ class ForbiddenUsesTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Action 'evil-org/crypto-miner-action@v1' contains suspicious pattern 'crypto-miner'. Review this action carefully for potential security risks.)~~>uses: evil-org/crypto-miner-action@v1
+                    - ~~(The name of this action contains `crypto-miner`, which is on the list of suspicious patterns. Check what it does before you trust it.)~~>uses: evil-org/crypto-miner-action@v1
                       name: Suspicious action
                     - uses: actions/checkout@v4
                       name: Safe action
@@ -267,11 +267,11 @@ class ForbiddenUsesTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(Action 'custom-org/dangerous-action@v1' is known to have security vulnerabilities. Consider upgrading to a more recent version or using an alternative.)~~>uses: custom-org/dangerous-action@v1
+                    - ~~(This action version has known security vulnerabilities. Upgrade it or use another action.)~~>uses: custom-org/dangerous-action@v1
                       name: Custom dangerous action
-                    - ~~(Action 'bad-org/malware-tool@v1' contains suspicious pattern 'malware'. Review this action carefully for potential security risks.)~~>uses: bad-org/malware-tool@v1
+                    - ~~(The name of this action contains `malware`, which is on the list of suspicious patterns. Check what it does before you trust it.)~~>uses: bad-org/malware-tool@v1
                       name: Suspicious pattern action
-                    - ~~(Action 'actions/checkout@v1' is known to have security vulnerabilities. Consider upgrading to a more recent version or using an alternative.)~~>uses: actions/checkout@v1
+                    - ~~(This action version has known security vulnerabilities. Upgrade it or use another action.)~~>uses: actions/checkout@v1
                       name: Built-in dangerous action
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")

@@ -54,7 +54,7 @@ class GitHubEnvTest implements RewriteTest {
                   steps:
                     - uses: actions/checkout@v4
                     - name: Set environment
-                      ~~(Write to GITHUB_ENV may allow code execution in a workflow with dangerous triggers. This can lead to code injection when the written content includes user-controlled data. Ensure any dynamic content is properly sanitized or avoid writing to environment files in workflows triggered by untrusted events.)~~>run: |
+                      ~~(An untrusted event can trigger this workflow, and this step writes to `GITHUB_ENV`. Anything a user controls in that value can run code in later steps. Sanitize it or don't write it here.)~~>run: |
                         echo "BRANCH_NAME=${{ github.head_ref }}" >> $GITHUB_ENV
                         echo "Building branch: $BRANCH_NAME"
               """,
@@ -91,7 +91,7 @@ class GitHubEnvTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - name: Process results
-                      ~~(Write to GITHUB_ENV may allow code execution in a workflow with dangerous triggers. This can lead to code injection when the written content includes user-controlled data. Ensure any dynamic content is properly sanitized or avoid writing to environment files in workflows triggered by untrusted events.)~~>run: |
+                      ~~(An untrusted event can trigger this workflow, and this step writes to `GITHUB_ENV`. Anything a user controls in that value can run code in later steps. Sanitize it or don't write it here.)~~>run: |
                         STATUS=${{ github.event.workflow_run.conclusion }}
                         echo "WORKFLOW_STATUS=$STATUS" >> $GITHUB_ENV
               """,
@@ -122,7 +122,7 @@ class GitHubEnvTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - name: Add to PATH
-                      ~~(Write to GITHUB_PATH may allow code execution in a workflow with dangerous triggers. This can lead to code injection when the written content includes user-controlled data. Ensure any dynamic content is properly sanitized or avoid writing to environment files in workflows triggered by untrusted events.)~~>run: |
+                      ~~(An untrusted event can trigger this workflow, and this step writes to `GITHUB_PATH`. Anything a user controls in that value can run code in later steps. Sanitize it or don't write it here.)~~>run: |
                         echo "/custom/bin" >> $GITHUB_PATH
                         echo "PATH updated"
               """,
@@ -157,13 +157,13 @@ class GitHubEnvTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - name: Bash syntax
-                      ~~(Write to GITHUB_ENV may allow code execution in a workflow with dangerous triggers. This can lead to code injection when the written content includes user-controlled data. Ensure any dynamic content is properly sanitized or avoid writing to environment files in workflows triggered by untrusted events.)~~>run: echo "VAR=value" >> $GITHUB_ENV
+                      ~~(An untrusted event can trigger this workflow, and this step writes to `GITHUB_ENV`. Anything a user controls in that value can run code in later steps. Sanitize it or don't write it here.)~~>run: echo "VAR=value" >> $GITHUB_ENV
                     - name: Quoted bash syntax
-                      ~~(Write to GITHUB_ENV may allow code execution in a workflow with dangerous triggers. This can lead to code injection when the written content includes user-controlled data. Ensure any dynamic content is properly sanitized or avoid writing to environment files in workflows triggered by untrusted events.)~~>run: echo "VAR=value" >> "$GITHUB_ENV"
+                      ~~(An untrusted event can trigger this workflow, and this step writes to `GITHUB_ENV`. Anything a user controls in that value can run code in later steps. Sanitize it or don't write it here.)~~>run: echo "VAR=value" >> "$GITHUB_ENV"
                     - name: Brace expansion
-                      ~~(Write to GITHUB_ENV may allow code execution in a workflow with dangerous triggers. This can lead to code injection when the written content includes user-controlled data. Ensure any dynamic content is properly sanitized or avoid writing to environment files in workflows triggered by untrusted events.)~~>run: echo "VAR=value" >> ${GITHUB_ENV}
+                      ~~(An untrusted event can trigger this workflow, and this step writes to `GITHUB_ENV`. Anything a user controls in that value can run code in later steps. Sanitize it or don't write it here.)~~>run: echo "VAR=value" >> ${GITHUB_ENV}
                     - name: Pipe to tee
-                      ~~(Write to GITHUB_ENV may allow code execution in a workflow with dangerous triggers. This can lead to code injection when the written content includes user-controlled data. Ensure any dynamic content is properly sanitized or avoid writing to environment files in workflows triggered by untrusted events.)~~>run: echo "VAR=value" | tee $GITHUB_ENV
+                      ~~(An untrusted event can trigger this workflow, and this step writes to `GITHUB_ENV`. Anything a user controls in that value can run code in later steps. Sanitize it or don't write it here.)~~>run: echo "VAR=value" | tee $GITHUB_ENV
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -194,11 +194,11 @@ class GitHubEnvTest implements RewriteTest {
                   runs-on: windows-latest
                   steps:
                     - name: PowerShell redirect
-                      ~~(Write to GITHUB_ENV may allow code execution in a workflow with dangerous triggers. This can lead to code injection when the written content includes user-controlled data. Ensure any dynamic content is properly sanitized or avoid writing to environment files in workflows triggered by untrusted events.)~~>run: echo "VAR=value" >> $env:GITHUB_ENV
+                      ~~(An untrusted event can trigger this workflow, and this step writes to `GITHUB_ENV`. Anything a user controls in that value can run code in later steps. Sanitize it or don't write it here.)~~>run: echo "VAR=value" >> $env:GITHUB_ENV
                     - name: PowerShell Out-File
-                      ~~(Write to GITHUB_ENV may allow code execution in a workflow with dangerous triggers. This can lead to code injection when the written content includes user-controlled data. Ensure any dynamic content is properly sanitized or avoid writing to environment files in workflows triggered by untrusted events.)~~>run: echo "VAR=value" | Out-File -FilePath $env:GITHUB_ENV -Append
+                      ~~(An untrusted event can trigger this workflow, and this step writes to `GITHUB_ENV`. Anything a user controls in that value can run code in later steps. Sanitize it or don't write it here.)~~>run: echo "VAR=value" | Out-File -FilePath $env:GITHUB_ENV -Append
                     - name: PowerShell Add-Content
-                      ~~(Write to GITHUB_ENV may allow code execution in a workflow with dangerous triggers. This can lead to code injection when the written content includes user-controlled data. Ensure any dynamic content is properly sanitized or avoid writing to environment files in workflows triggered by untrusted events.)~~>run: Add-Content -Path $env:GITHUB_ENV -Value "VAR=value"
+                      ~~(An untrusted event can trigger this workflow, and this step writes to `GITHUB_ENV`. Anything a user controls in that value can run code in later steps. Sanitize it or don't write it here.)~~>run: Add-Content -Path $env:GITHUB_ENV -Value "VAR=value"
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -276,7 +276,7 @@ class GitHubEnvTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - name: Set environment
-                      ~~(Write to GITHUB_ENV may allow code execution in a workflow with dangerous triggers. This can lead to code injection when the written content includes user-controlled data. Ensure any dynamic content is properly sanitized or avoid writing to environment files in workflows triggered by untrusted events.)~~>run: echo "TRIGGER=mixed" >> $GITHUB_ENV
+                      ~~(An untrusted event can trigger this workflow, and this step writes to `GITHUB_ENV`. Anything a user controls in that value can run code in later steps. Sanitize it or don't write it here.)~~>run: echo "TRIGGER=mixed" >> $GITHUB_ENV
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -318,7 +318,7 @@ class GitHubEnvTest implements RewriteTest {
                       with:
                         ref: ${{ github.event.pull_request.head.sha }}
                     - name: Extract PR info
-                      ~~(Write to GITHUB_ENV may allow code execution in a workflow with dangerous triggers. This can lead to code injection when the written content includes user-controlled data. Ensure any dynamic content is properly sanitized or avoid writing to environment files in workflows triggered by untrusted events.)~~>run: |
+                      ~~(An untrusted event can trigger this workflow, and this step writes to `GITHUB_ENV`. Anything a user controls in that value can run code in later steps. Sanitize it or don't write it here.)~~>run: |
                         PR_TITLE="${{ github.event.pull_request.title }}"
                         PR_AUTHOR="${{ github.event.pull_request.user.login }}"
                         echo "PR_TITLE=$PR_TITLE" >> $GITHUB_ENV

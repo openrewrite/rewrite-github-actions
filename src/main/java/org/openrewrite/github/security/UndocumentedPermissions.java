@@ -52,9 +52,9 @@ public class UndocumentedPermissions extends Recipe {
                 if (!hasDocumentationComment(mappingEntry)) {
                     String context = getPermissionsContext();
                     return SearchResult.found(mappingEntry,
-                            "Permissions block lacks documentation comment. " +
-                                    "Consider adding a comment explaining why these permissions are needed" +
-                                    (context != null ? " for " + context : "") + ".");
+                            "If no comment says why " +
+                                    (context != null ? context + " needs these permissions" : "these permissions are needed") +
+                                    ", add one.");
                 }
             }
 
@@ -93,7 +93,7 @@ public class UndocumentedPermissions extends Recipe {
                         if (entry.getKey() instanceof Yaml.Scalar) {
                             String key = ((Yaml.Scalar) entry.getKey()).getValue();
                             if ("jobs".equals(key)) {
-                                return "workflow";
+                                return "this workflow";
                             }
                         }
                     }

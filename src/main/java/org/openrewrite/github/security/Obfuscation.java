@@ -99,7 +99,8 @@ public class Obfuscation extends Recipe {
             // Check for obfuscated repository actions
             if (hasObfuscatedPath(usesValue)) {
                 return SearchResult.found(entry,
-                        "Action reference contains obfuscated path components that may hide the actual action being used.");
+                        "The path of this action contains empty, `.` or `..` parts, which can hide which action really runs. " +
+                                "Write the plain path.");
             }
 
             return entry;
@@ -115,7 +116,8 @@ public class Obfuscation extends Recipe {
             // Check for obfuscated expressions
             if (hasObfuscatedExpressions(runCommand)) {
                 return SearchResult.found(entry,
-                        "Contains potentially obfuscated GitHub Actions expressions that may be attempting to hide malicious code.");
+                        "This script contains doubled quotes or an unusual `${{ }}` expression, which can hide what it does. " +
+                                "Check that nothing malicious is behind it.");
             }
 
             return entry;

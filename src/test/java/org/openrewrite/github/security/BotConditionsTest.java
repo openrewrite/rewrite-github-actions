@@ -51,7 +51,7 @@ class BotConditionsTest implements RewriteTest {
               jobs:
                 test:
                   runs-on: ubuntu-latest
-                  ~~(Bot actor name check is spoofable. Consider using actor_id instead for more secure bot validation.)~~>if: github.actor == 'dependabot[bot]'
+                  ~~(This checks who triggered the run, who isn't always the author of the change, so it can be spoofed. For a pull request, check `github.event.pull_request.user.login` instead.)~~>if: github.actor == 'dependabot[bot]'
                   steps:
                     - uses: actions/checkout@v4
               """,
@@ -83,7 +83,7 @@ class BotConditionsTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - name: Dependabot step
-                      ~~(Bot actor name check is spoofable. Consider using actor_id instead for more secure bot validation.)~~>if: github.actor == 'dependabot[bot]'
+                      ~~(This checks who triggered the run, who isn't always the author of the change, so it can be spoofed. For a pull request, check `github.event.pull_request.user.login` instead.)~~>if: github.actor == 'dependabot[bot]'
                       run: echo "Running for dependabot"
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
@@ -111,7 +111,7 @@ class BotConditionsTest implements RewriteTest {
               jobs:
                 test:
                   runs-on: ubuntu-latest
-                  ~~(Bot actor name check is spoofable. Consider using actor_id instead for more secure bot validation.)~~>if: github.triggering_actor == 'renovate[bot]'
+                  ~~(This checks who triggered the run, who isn't always the author of the change, so it can be spoofed. For a pull request, check `github.event.pull_request.user.login` instead.)~~>if: github.triggering_actor == 'renovate[bot]'
                   steps:
                     - uses: actions/checkout@v4
               """,
@@ -140,7 +140,7 @@ class BotConditionsTest implements RewriteTest {
               jobs:
                 test:
                   runs-on: ubuntu-latest
-                  ~~(Bot actor name check is spoofable. Consider using actor_id instead for more secure bot validation.)~~>if: github.event.pull_request.sender.login == 'dependabot[bot]'
+                  ~~(This checks who triggered the run, who isn't always the author of the change, so it can be spoofed. For a pull request, check `github.event.pull_request.user.login` instead.)~~>if: github.event.pull_request.sender.login == 'dependabot[bot]'
                   steps:
                     - uses: actions/checkout@v4
               """,
@@ -169,7 +169,7 @@ class BotConditionsTest implements RewriteTest {
               jobs:
                 test:
                   runs-on: ubuntu-latest
-                  ~~(Bot actor check using contains() is unreliable and spoofable. Use exact actor_id comparison instead.)~~>if: contains(github.actor, 'bot')
+                  ~~(`contains` matches any value with `bot` in it, including accounts that aren't bots. For a pull request, compare `github.event.pull_request.user.login` with the exact bot name.)~~>if: contains(github.actor, 'bot')
                   steps:
                     - uses: actions/checkout@v4
               """,
@@ -198,7 +198,7 @@ class BotConditionsTest implements RewriteTest {
               jobs:
                 test:
                   runs-on: ubuntu-latest
-                  ~~(Using string comparison for actor_id. Consider using numeric comparison for better reliability.)~~>if: github.actor_id == '49699333'
+                  ~~(This checks who triggered the run, who isn't always the author of the change, so it can be spoofed. For a pull request, check `github.event.pull_request.user.login` instead.)~~>if: github.actor_id == '49699333'
                   steps:
                     - uses: actions/checkout@v4
               """,
@@ -227,7 +227,7 @@ class BotConditionsTest implements RewriteTest {
               jobs:
                 test:
                   runs-on: ubuntu-latest
-                  ~~(Bot actor name check is spoofable. Consider using actor_id instead for more secure bot validation.)~~>if: github.actor == 'dependabot[bot]' || github.actor == 'renovate[bot]'
+                  ~~(This checks who triggered the run, who isn't always the author of the change, so it can be spoofed. For a pull request, check `github.event.pull_request.user.login` instead.)~~>if: github.actor == 'dependabot[bot]' || github.actor == 'renovate[bot]'
                   steps:
                     - uses: actions/checkout@v4
               """,

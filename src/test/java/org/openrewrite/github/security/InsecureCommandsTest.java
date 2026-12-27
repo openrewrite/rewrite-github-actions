@@ -49,7 +49,7 @@ class InsecureCommandsTest implements RewriteTest {
             """
               on: push
               env:
-                ~~(Insecure commands are enabled via ACTIONS_ALLOW_UNSECURE_COMMANDS. This allows dangerous workflow commands that can lead to code injection. Remove this environment variable to disable insecure commands.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: true
+                ~~(`ACTIONS_ALLOW_UNSECURE_COMMANDS` turns on workflow commands that can lead to code injection. Remove this variable.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: true
                 OTHER_VAR: value
               jobs:
                 test:
@@ -83,7 +83,7 @@ class InsecureCommandsTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   env:
-                    ~~(Insecure commands are enabled via ACTIONS_ALLOW_UNSECURE_COMMANDS. This allows dangerous workflow commands that can lead to code injection. Remove this environment variable to disable insecure commands.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: true
+                    ~~(`ACTIONS_ALLOW_UNSECURE_COMMANDS` turns on workflow commands that can lead to code injection. Remove this variable.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: true
                     DEBUG: enabled
                   steps:
                     - run: echo "test"
@@ -118,7 +118,7 @@ class InsecureCommandsTest implements RewriteTest {
                     - name: Run with insecure commands
                       run: echo "test"
                       env:
-                        ~~(Insecure commands are enabled via ACTIONS_ALLOW_UNSECURE_COMMANDS. This allows dangerous workflow commands that can lead to code injection. Remove this environment variable to disable insecure commands.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: true
+                        ~~(`ACTIONS_ALLOW_UNSECURE_COMMANDS` turns on workflow commands that can lead to code injection. Remove this variable.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: true
                         STEP_VAR: value
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
@@ -164,25 +164,25 @@ class InsecureCommandsTest implements RewriteTest {
                 test1:
                   runs-on: ubuntu-latest
                   env:
-                    ~~(Insecure commands are enabled via ACTIONS_ALLOW_UNSECURE_COMMANDS. This allows dangerous workflow commands that can lead to code injection. Remove this environment variable to disable insecure commands.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: "true"
+                    ~~(`ACTIONS_ALLOW_UNSECURE_COMMANDS` turns on workflow commands that can lead to code injection. Remove this variable.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: "true"
                   steps:
                     - run: echo "test1"
                 test2:
                   runs-on: ubuntu-latest
                   env:
-                    ~~(Insecure commands are enabled via ACTIONS_ALLOW_UNSECURE_COMMANDS. This allows dangerous workflow commands that can lead to code injection. Remove this environment variable to disable insecure commands.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: 1
+                    ~~(`ACTIONS_ALLOW_UNSECURE_COMMANDS` turns on workflow commands that can lead to code injection. Remove this variable.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: 1
                   steps:
                     - run: echo "test2"
                 test3:
                   runs-on: ubuntu-latest
                   env:
-                    ~~(Insecure commands are enabled via ACTIONS_ALLOW_UNSECURE_COMMANDS. This allows dangerous workflow commands that can lead to code injection. Remove this environment variable to disable insecure commands.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: "yes"
+                    ~~(`ACTIONS_ALLOW_UNSECURE_COMMANDS` turns on workflow commands that can lead to code injection. Remove this variable.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: "yes"
                   steps:
                     - run: echo "test3"
                 test4:
                   runs-on: ubuntu-latest
                   env:
-                    ~~(Insecure commands are enabled via ACTIONS_ALLOW_UNSECURE_COMMANDS. This allows dangerous workflow commands that can lead to code injection. Remove this environment variable to disable insecure commands.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: "on"
+                    ~~(`ACTIONS_ALLOW_UNSECURE_COMMANDS` turns on workflow commands that can lead to code injection. Remove this variable.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: "on"
                   steps:
                     - run: echo "test4"
               """,
@@ -214,18 +214,18 @@ class InsecureCommandsTest implements RewriteTest {
             """
               on: push
               env:
-                ~~(Insecure commands are enabled via ACTIONS_ALLOW_UNSECURE_COMMANDS. This allows dangerous workflow commands that can lead to code injection. Remove this environment variable to disable insecure commands.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: true
+                ~~(`ACTIONS_ALLOW_UNSECURE_COMMANDS` turns on workflow commands that can lead to code injection. Remove this variable.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: true
                 GLOBAL_VAR: value
               jobs:
                 test:
                   runs-on: ubuntu-latest
                   env:
-                    ~~(Insecure commands are enabled via ACTIONS_ALLOW_UNSECURE_COMMANDS. This allows dangerous workflow commands that can lead to code injection. Remove this environment variable to disable insecure commands.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: 1
+                    ~~(`ACTIONS_ALLOW_UNSECURE_COMMANDS` turns on workflow commands that can lead to code injection. Remove this variable.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: 1
                   steps:
                     - name: Step with insecure commands
                       run: echo "test"
                       env:
-                        ~~(Insecure commands are enabled via ACTIONS_ALLOW_UNSECURE_COMMANDS. This allows dangerous workflow commands that can lead to code injection. Remove this environment variable to disable insecure commands.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: "yes"
+                        ~~(`ACTIONS_ALLOW_UNSECURE_COMMANDS` turns on workflow commands that can lead to code injection. Remove this variable.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: "yes"
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
@@ -252,7 +252,7 @@ class InsecureCommandsTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   env:
-                    ~~(Insecure commands are enabled via ACTIONS_ALLOW_UNSECURE_COMMANDS. This allows dangerous workflow commands that can lead to code injection. Remove this environment variable to disable insecure commands.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: "TRUE"
+                    ~~(`ACTIONS_ALLOW_UNSECURE_COMMANDS` turns on workflow commands that can lead to code injection. Remove this variable.)~~>ACTIONS_ALLOW_UNSECURE_COMMANDS: "TRUE"
                   steps:
                     - run: echo "test"
               """,
