@@ -70,8 +70,8 @@ public class BotConditions extends Recipe {
     String displayName = "Find spoofable bot actor checks";
 
     String description = "Find workflow conditions that check for bot actors in ways that can be spoofed. " +
-                "Bot actor names (like `dependabot[bot]`) can be easily spoofed by creating accounts with similar names. " +
-                "Use `actor_id` with numeric comparison instead for secure bot validation. " +
+                "`github.actor` and `github.actor_id` are whoever triggered the run, who isn't always the author of the change. " +
+                "For a pull request, compare `github.event.pull_request.user.login` with the exact bot name instead. " +
                 "Based on [zizmor's `bot-conditions` audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/bot_conditions.rs).";
 
     @Override
