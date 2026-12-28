@@ -206,11 +206,19 @@ public class CachePoisoning extends Recipe {
                         String uses = YamlHelper.getScalarValue(entry.getValue());
                         if (uses != null) {
                             String actionName = extractActionName(uses);
-                            return PUBLISHER_ACTIONS.contains(actionName);
+                            return PUBLISHER_ACTIONS.contains(actionName) &&
+                                    (!"docker/build-push-action".equals(actionName) || pushesImage(stepMapping, uses));
                         }
                     }
                 }
                 return false;
+            }
+
+            // Before v2, `push` was on by default
+            private boolean pushesImage(Yaml.Mapping step, String uses) {
+                String outputs = YamlHelper.findNestedScalarValue(step, "with", "outputs");
+                return isOn(step, "push", isOlderThan(2, uses)) ||
+                        outputs != null && (outputs.contains("type=registry") || outputs.contains("push=true"));
             }
 
             @Override
