@@ -56,7 +56,7 @@ class CachePoisoningTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v4
-                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: actions/cache@v4
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: actions/cache@v4
                       with:
                         path: ~/.cargo
                         key: cargo-${{ hashFiles('Cargo.lock') }}
@@ -98,7 +98,7 @@ class CachePoisoningTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v4
-                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: actions/setup-node@v4
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: actions/setup-node@v4
                       with:
                         node-version: '18'
                         cache: npm
@@ -140,7 +140,7 @@ class CachePoisoningTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v4
-                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: actions/setup-go@v4
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: actions/setup-go@v4
                       with:
                         go-version: '1.21'
                         cache: true
@@ -181,7 +181,7 @@ class CachePoisoningTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v4
-                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: actions/setup-python@v4
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: actions/setup-python@v4
                       with:
                         python-version: '3.11'
                         cache: pip
@@ -225,12 +225,12 @@ class CachePoisoningTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v4
-                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: actions/cache@v4
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: actions/cache@v4
                       with:
                         path: ~/.cargo
                         key: cargo-${{ hashFiles('Cargo.lock') }}
-                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: Swatinem/rust-cache@v2
-                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: actions/setup-node@v4
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: Swatinem/rust-cache@v2
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: actions/setup-node@v4
                       with:
                         cache: npm
                     - run: cargo build --release
@@ -338,7 +338,7 @@ class CachePoisoningTest implements RewriteTest {
                       target: [x86_64-unknown-linux-gnu, aarch64-apple-darwin]
                   steps:
                     - uses: actions/checkout@v4
-                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: actions-rust-lang/setup-rust-toolchain@v1
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: actions-rust-lang/setup-rust-toolchain@v1
                       with:
                         cache: true
                     - run: cargo build --target ${{ matrix.target }}
@@ -390,8 +390,8 @@ class CachePoisoningTest implements RewriteTest {
                   runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v4
-                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: docker/setup-buildx-action@v3
-                    - ~~(If this step restores a poisoned cache, its contents could end up in what this workflow publishes. Turn off caching for this step or make the cache read-only.)~~>uses: actions/cache@v4
+                    - uses: docker/setup-buildx-action@v3
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: actions/cache@v4
                       with:
                         path: /tmp/.buildx-cache
                         key: buildx-${{ github.sha }}
@@ -399,6 +399,178 @@ class CachePoisoningTest implements RewriteTest {
                       with:
                         push: true
                         tags: myorg/myapp:${{ github.ref_name }}
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldNotFlagStepsThatUseNoCache() {
+        rewriteRun(
+          yaml(
+            """
+              on: release
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/cache@v4
+                      with:
+                        path: ~/.cargo
+                        key: cargo
+                        lookup-only: true
+                    - uses: actions/setup-java@v4
+                      with:
+                        distribution: temurin
+                        java-version: 21
+                    - uses: actions/setup-go@v5
+                      with:
+                        cache: false
+                    - uses: actions/setup-go@v3
+                    - uses: astral-sh/setup-uv@v4
+                    - uses: astral-sh/setup-uv@v10
+                    - uses: actions/setup-node@v4
+                      with:
+                        node-version: 22
+                    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+                    - uses: actions/setup-node@v6
+                      with:
+                        package-manager-cache: false
+                    - uses: actions/setup-python@v5
+                    - uses: actions/setup-dotnet@v4
+                    - uses: astral-sh/setup-uv@v6
+                      with:
+                        enable-cache: false
+                    - uses: Swatinem/rust-cache@v2
+                      with:
+                        lookup-only: true
+                    - uses: ruby/setup-ruby@v1
+                      with:
+                        ruby-version: 3.4
+                    - uses: PyO3/maturin-action@v1
+                    - uses: mlugg/setup-zig@v2
+                      with:
+                        use-cache: false
+                    - uses: oven-sh/setup-bun@v2
+                      with:
+                        no-cache: true
+                    - uses: DeterminateSystems/magic-nix-cache-action@v13
+                      with:
+                        use-gha-cache: false
+                    - uses: graalvm/setup-graalvm@v1
+                    - uses: gradle/actions/setup-gradle@v4
+                      with:
+                        cache-disabled: true
+                    - uses: docker/setup-buildx-action@v3
+                    - uses: actions-rust-lang/setup-rust-toolchain@v1
+                      with:
+                        cache: false
+                    - uses: jdx/mise-action@v2
+                      with:
+                        cache: false
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldFlagStepsThatCacheByDefaultOrByInput() {
+        rewriteRun(
+          yaml(
+            """
+              on: release
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/setup-java@v4
+                      with:
+                        cache: gradle
+                    - uses: actions/setup-go@v5
+                    - uses: actions/setup-node@v6
+                    - uses: actions/setup-dotnet@v4
+                      with:
+                        cache: ${{ inputs.cache }}
+                    - uses: astral-sh/setup-uv@v6
+                    - uses: ruby/setup-ruby@v1
+                      with:
+                        bundler-cache: true
+                    - uses: mlugg/setup-zig@v2
+                    - uses: oven-sh/setup-bun@v2
+                    - uses: gradle/actions/setup-gradle@v4
+                    - uses: docker/setup-buildx-action@v3
+                      with:
+                        version: v0.19.0
+                    - uses: actions-rust-lang/setup-rust-toolchain@v1
+                    - uses: Mozilla-Actions/sccache-action@v0.0.9
+                    - uses: jdx/mise-action@v2
+              """,
+            """
+              on: release
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: actions/setup-java@v4
+                      with:
+                        cache: gradle
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: actions/setup-go@v5
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: actions/setup-node@v6
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: actions/setup-dotnet@v4
+                      with:
+                        cache: ${{ inputs.cache }}
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: astral-sh/setup-uv@v6
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: ruby/setup-ruby@v1
+                      with:
+                        bundler-cache: true
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: mlugg/setup-zig@v2
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: oven-sh/setup-bun@v2
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: gradle/actions/setup-gradle@v4
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: docker/setup-buildx-action@v3
+                      with:
+                        version: v0.19.0
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: actions-rust-lang/setup-rust-toolchain@v1
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: Mozilla-Actions/sccache-action@v0.0.9
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: jdx/mise-action@v2
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldNotFlagJobsWithoutCacheAccess() {
+        rewriteRun(
+          yaml(
+            """
+              on: release
+              cache-mode: none
+              jobs:
+                build:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/setup-go@v5
+                test:
+                  runs-on: ubuntu-latest
+                  cache-mode: read
+                  steps:
+                    - uses: actions/setup-go@v5
+              """,
+            """
+              on: release
+              cache-mode: none
+              jobs:
+                build:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/setup-go@v5
+                test:
+                  runs-on: ubuntu-latest
+                  cache-mode: read
+                  steps:
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: actions/setup-go@v5
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )

@@ -118,6 +118,68 @@ class RefVersionMismatchTest implements RewriteTest {
         );
     }
 
+    @Test
+    void shouldFlagTheStepBeforeATrailingComment() {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608 # v3
+                    - uses: actions/setup-node@b39b52d1213e96004bfcb1c61a8a6fa8ab84f3e8
+                    - name: Upload
+                      uses: actions/upload-artifact@26f96dfa697d77e81fd5907df203aa23a56210a8 # v4.2.1
+                      with:
+                        path: dist
+                    - uses: actions/setup-node@b39b52d1213e96004bfcb1c61a8a6fa8ab84f3e8
+              """,
+            """
+              on: push
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - ~~(This action is pinned to a commit SHA, and its version comment may not match. Check that the SHA is the commit for that version.)~~>uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608 # v3
+                    - uses: actions/setup-node@b39b52d1213e96004bfcb1c61a8a6fa8ab84f3e8
+                    - name: Upload
+                      ~~(This action is pinned to a commit SHA, and its version comment may not match. Check that the SHA is the commit for that version.)~~>uses: actions/upload-artifact@26f96dfa697d77e81fd5907df203aa23a56210a8 # v4.2.1
+                      with:
+                        path: dist
+                    - uses: actions/setup-node@b39b52d1213e96004bfcb1c61a8a6fa8ab84f3e8
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldFlagTrailingCommentAtTheEndOfTheFile() {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608 # v3
+              """,
+            """
+              on: push
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - ~~(This action is pinned to a commit SHA, and its version comment may not match. Check that the SHA is the commit for that version.)~~>uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608 # v3
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -193,6 +255,28 @@ class RefVersionMismatchTest implements RewriteTest {
                       image: myapp@sha256:abc123
                   """,
                 sourceSpecs -> sourceSpecs.path("docker-compose.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagVersionCommentsKnownToMatch() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608 # v4.1.0
+                        - uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608 # v4
+                        - uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608 # 4.1.0
+                        - uses: shivammathur/setup-php@c541c155eee45413f5b09a52248675b1a2575231 # 2.31.1
+                        # tag=v4.0.1
+                        - uses: actions/setup-node@b39b52d1213e96004bfcb1c61a8a6fa8ab84f3e8
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
               )
             );
         }

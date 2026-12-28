@@ -140,7 +140,7 @@ class TemplateInjectionTest implements RewriteTest {
                 test:
                   runs-on: ubuntu-latest
                   steps:
-                    - ~~(This action runs its script as code, so any user input expanded into that script can run too. Pass such values through environment variables.)~~>uses: actions/github-script@v6
+                    - ~~(This action runs its `script` input as code, and a value that a user may control is expanded into it. Pass that value through an environment variable instead.)~~>uses: actions/github-script@v6
                       with:
                         ~~(`github.event.pull_request.title` comes from the user and is pasted into this script, so it can run arbitrary code. Pass it through an environment variable instead.)~~>script: |
                           const title = "${{ github.event.pull_request.title }}";
@@ -263,6 +263,39 @@ class TemplateInjectionTest implements RewriteTest {
         );
     }
 
+    @Test
+    void shouldFlagInputOtherThanScript() {
+        rewriteRun(
+          yaml(
+            """
+              on: pull_request
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: cardinalby/js-eval-action@v1
+                      env:
+                        title: ${{ github.event.pull_request.title }}
+                      with:
+                        expression: "'${{ github.event.pull_request.title }}'.length"
+              """,
+            """
+              on: pull_request
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - ~~(This action runs its `expression` input as code, and a value that a user may control is expanded into it. Pass that value through an environment variable instead.)~~>uses: cardinalby/js-eval-action@v1
+                      env:
+                        title: ${{ github.event.pull_request.title }}
+                      with:
+                        expression: "'${{ github.event.pull_request.title }}'.length"
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -338,6 +371,34 @@ class TemplateInjectionTest implements RewriteTest {
                       command: 'echo "${{ github.event.pull_request.title }}"'
                   """,
                 sourceSpecs -> sourceSpecs.path("docker-compose.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagScriptActionsWithoutUserInput() {
+            rewriteRun(
+              yaml(
+                """
+                  on: pull_request
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/github-script@v7
+                          env:
+                            TITLE: ${{ github.event.pull_request.title }}
+                          with:
+                            script: console.log(process.env.TITLE)
+                        - uses: actions/github-script@v7
+                          with:
+                            script: |
+                              console.log("${{ github.sha }}");
+                        - uses: cardinalby/js-eval-action@v1
+                          with:
+                            expression: 1 + 1
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
               )
             );
         }

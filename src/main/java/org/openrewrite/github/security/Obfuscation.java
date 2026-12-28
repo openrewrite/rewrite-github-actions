@@ -32,16 +32,17 @@ import java.util.regex.Pattern;
 @EqualsAndHashCode(callSuper = false)
 public class Obfuscation extends Recipe {
 
-    // Pattern to detect potentially obfuscated expressions
-    private static final Pattern OBFUSCATED_EXPRESSION_PATTERN = Pattern.compile(
-            "\\$\\{\\{[^}]*['\"]}|['\"]{2,}|\\{\\{[^}]*\\$"
+    // An expression that is only a string literal. A single quote is escaped by doubling it, and a literal is the only
+    // way to write `${{` itself.
+    private static final Pattern CONSTANT_EXPRESSION_PATTERN = Pattern.compile(
+            "\\$\\{\\{\\s*'(?![^']*\\$\\{\\{)[^']*+(?:''[^']*+)*+'\\s*}}"
     );
 
     String displayName = "Find obfuscated GitHub Actions features";
 
     String description = "Find workflows that use obfuscated action references or expressions that may be attempting to hide " +
-                "malicious behavior. This includes action paths with `'.'`, `'..'`, empty components, or expressions " +
-                "that use quote manipulation to hide their true intent. " +
+                "malicious behavior. This includes action paths with `'.'`, `'..'` or empty components, and expressions " +
+                "in scripts that are only a fixed string. " +
                 "Based on [zizmor's `obfuscation` audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/obfuscation.rs).";
 
     @Override
@@ -113,11 +114,10 @@ public class Obfuscation extends Recipe {
 
             String runCommand = ((Yaml.Scalar) entry.getValue()).getValue();
 
-            // Check for obfuscated expressions
-            if (hasObfuscatedExpressions(runCommand)) {
+            if (CONSTANT_EXPRESSION_PATTERN.matcher(runCommand).find()) {
                 return SearchResult.found(entry,
-                        "This script contains doubled quotes or an unusual `${{ }}` expression, which can hide what it does. " +
-                                "Check that nothing malicious is behind it.");
+                        "This script contains a `${{ }}` expression that is only a fixed string, which can hide what the script does. " +
+                                "Write the string itself.");
             }
 
             return entry;
@@ -153,11 +153,6 @@ public class Obfuscation extends Recipe {
             }
 
             return false;
-        }
-
-        private boolean hasObfuscatedExpressions(String content) {
-            // Check for potentially obfuscated GitHub Actions expressions
-            return OBFUSCATED_EXPRESSION_PATTERN.matcher(content).find();
         }
     }
 }

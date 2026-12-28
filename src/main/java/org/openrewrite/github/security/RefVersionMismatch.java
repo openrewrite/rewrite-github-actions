@@ -17,12 +17,15 @@ package org.openrewrite.github.security;
 
 import lombok.EqualsAndHashCode;
 import lombok.Value;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.github.IsGitHubActionsFile;
 import org.openrewrite.marker.SearchResult;
 import org.openrewrite.yaml.YamlIsoVisitor;
 import org.openrewrite.yaml.tree.Yaml;
 
+import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Value
@@ -97,8 +100,8 @@ public class RefVersionMismatch extends Recipe {
                 return entry; // Not a commit SHA
             }
 
-            // Look for version comments in the surrounding context
-            if (hasVersionComment(entry)) {
+            String versionComment = findVersionComment(entry);
+            if (versionComment != null && !isKnownVersion(parts[0], version, versionComment)) {
                 return SearchResult.found(entry,
                         "This action is pinned to a commit SHA, and its version comment may not match. " +
                                 "Check that the SHA is the commit for that version.");
@@ -107,48 +110,53 @@ public class RefVersionMismatch extends Recipe {
             return entry;
         }
 
-        private boolean hasVersionComment(Yaml.Mapping.Entry entry) {
-            // Check for version comments in the current line or preceding lines
-
-            // Look at the entry's prefix for inline comments
-            String prefix = entry.getPrefix();
-            if (prefix != null && containsVersionComment(prefix)) {
-                return true;
+        private @Nullable String findVersionComment(Yaml.Mapping.Entry entry) {
+            String found = findVersion(YamlHelper.getTrailingComment(getCursor()));
+            if (found == null) {
+                found = findVersion(YamlHelper.getCommentsAbove(entry.getPrefix()));
             }
-
-            // Check if there are preceding comments in the same step
-            return checkPrecedingComments(entry);
+            if (found == null) {
+                // A comment above the step belongs to its action as well
+                Yaml.Sequence.Entry step = getCursor().firstEnclosing(Yaml.Sequence.Entry.class);
+                found = step == null ? null : findVersion(YamlHelper.getCommentsAbove(step.getPrefix()));
+            }
+            return found;
         }
 
-        private boolean containsVersionComment(String text) {
+        private @Nullable String findVersion(String text) {
             for (Pattern pattern : VERSION_COMMENT_PATTERNS) {
-                if (pattern.matcher(text).find()) {
-                    return true;
+                Matcher matcher = pattern.matcher(text);
+                if (matcher.find()) {
+                    return matcher.group(1);
                 }
             }
-            return false;
+            return null;
         }
 
-        private boolean checkPrecedingComments(Yaml.Mapping.Entry entry) {
-            // In OpenRewrite, we can check the source lines around this entry
-            // This is a simplified version - in practice, you'd need to check
-            // the actual source text and comments more carefully
-
-            // Check if we're in a sequence entry (step) that might have comments
-            Cursor current = getCursor();
-            while (current != null) {
-                Object value = current.getValue();
-                if (value instanceof Yaml.Sequence.Entry) {
-                    Yaml.Sequence.Entry seqEntry = (Yaml.Sequence.Entry) value;
-                    String seqPrefix = seqEntry.getPrefix();
-                    if (seqPrefix != null && containsVersionComment(seqPrefix)) {
+        /**
+         * Whether the built-in mapping has the commit as the version in the comment, or as a release of it, such as
+         * {@code v4.1.0} for {@code v4}.
+         */
+        private boolean isKnownVersion(String action, String sha, String versionComment) {
+            String prefix = action + "@";
+            String version = stripV(versionComment);
+            for (Map.Entry<String, String> known : KnownShas.BY_REF.entrySet()) {
+                if (sha.equals(known.getValue()) && known.getKey().startsWith(prefix)) {
+                    String knownVersion = stripV(known.getKey().substring(prefix.length()));
+                    if (knownVersion.equals(version) || knownVersion.startsWith(version + ".")) {
                         return true;
                     }
                 }
-                current = current.getParent();
             }
-
             return false;
         }
+
+        private String stripV(String version) {
+            return version.replaceFirst("^[vV]", "");
+        }
+    }
+
+    private static class KnownShas {
+        static final Map<String, String> BY_REF = PinGitHubActionsToSha.loadKnownShas();
     }
 }

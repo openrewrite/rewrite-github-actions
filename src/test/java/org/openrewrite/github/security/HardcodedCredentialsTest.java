@@ -179,7 +179,8 @@ class HardcodedCredentialsTest implements RewriteTest {
                           password: ${{ secrets.REGISTRY_PASSWORD }}
                       steps:
                         - run: echo "test"
-                  """
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
               )
             );
         }
@@ -201,7 +202,8 @@ class HardcodedCredentialsTest implements RewriteTest {
                             password: ${{ env.DB_PASSWORD }}
                       steps:
                         - run: echo "test"
-                  """
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
               )
             );
         }
@@ -226,7 +228,8 @@ class HardcodedCredentialsTest implements RewriteTest {
                           password: ${{ inputs.registry_password }}
                       steps:
                         - run: echo "test"
-                  """
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
               )
             );
         }
@@ -246,7 +249,37 @@ class HardcodedCredentialsTest implements RewriteTest {
                         - run: echo "test"
                           env:
                             PASSWORD: also-hardcoded-but-not-credentials
-                  """
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagPasswordKeysOutsideContainerCredentials() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      services:
+                        database:
+                          image: postgres:latest
+                          env:
+                            password: postgres
+                      strategy:
+                        matrix:
+                          include:
+                            - user: admin
+                              password: admin
+                      steps:
+                        - uses: my-org/start-database@v1
+                          with:
+                            password: postgres
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
               )
             );
         }

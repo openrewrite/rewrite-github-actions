@@ -17,6 +17,7 @@ package org.openrewrite.github.security;
 
 import lombok.EqualsAndHashCode;
 import lombok.Value;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.github.IsGitHubActionsFile;
 import org.openrewrite.marker.SearchResult;
@@ -42,7 +43,8 @@ public class TrustedPublishing extends Recipe {
     ));
 
     private static final Set<String> KNOWN_NPM_TP_REGISTRIES = new HashSet<>(Arrays.asList(
-            "https://registry.npmjs.org"
+            "https://registry.npmjs.org",
+            "https://registry.npmjs.org/"
     ));
 
     // Regex patterns for manual publishing commands
@@ -89,12 +91,7 @@ public class TrustedPublishing extends Recipe {
                 return checkRunEntry(mappingEntry);
             }
 
-            // Check for problematic with entries
-            if (isWithinProblematicAction()) {
-                return checkWithEntry(mappingEntry);
-            }
-
-            return mappingEntry;
+            return checkWithEntry(mappingEntry);
         }
 
         private boolean isUsesEntry(Yaml.Mapping.Entry entry) {
@@ -114,196 +111,60 @@ public class TrustedPublishing extends Recipe {
         }
 
         private Yaml.Mapping.Entry checkUsesEntry(Yaml.Mapping.Entry entry) {
-            if (!(entry.getValue() instanceof Yaml.Scalar)) {
-                return entry;
-            }
-
-            String usesValue = ((Yaml.Scalar) entry.getValue()).getValue();
-
-            // Check for known problematic publishing actions
-            if (usesValue.startsWith("pypa/gh-action-pypi-publish")) {
-                return checkPyPIAction(entry);
-            }
-            if (usesValue.startsWith("rubygems/release-gem")) {
-                return checkRubyGemsAction(entry);
-            }
-            if (usesValue.startsWith("rubygems/configure-rubygems-credentials")) {
-                return checkRubyGemsCredentialsAction(entry);
-            }
-            if (usesValue.startsWith("actions/setup-node")) {
-                return checkSetupNodeAction(entry);
-            }
-
-            return entry;
-        }
-
-        private Yaml.Mapping.Entry checkPyPIAction(Yaml.Mapping.Entry entry) {
-            // Look for 'with' section in the parent step
-            Yaml.Mapping stepMapping = findParentStepMapping();
-            if (stepMapping == null) {
-                return entry;
-            }
-
-            Yaml.Mapping withMapping = findWithMapping(stepMapping);
-            if (withMapping == null) {
-                return entry;
-            }
-
-            // Check if it has password but is publishing to a trusted registry
-            boolean hasPassword = withMapping.getEntries().stream()
-                    .anyMatch(withEntry -> {
-                        if (withEntry.getKey() instanceof Yaml.Scalar) {
-                            Yaml.Scalar key = (Yaml.Scalar) withEntry.getKey();
-                            return "password".equals(key.getValue());
-                        }
-                        return false;
-                    });
-
-            boolean isTrustedRegistry = withMapping.getEntries().stream()
-                    .anyMatch(withEntry -> {
-                        if (withEntry.getKey() instanceof Yaml.Scalar) {
-                            Yaml.Scalar key = (Yaml.Scalar) withEntry.getKey();
-                            if ("repository-url".equals(key.getValue()) || "repository_url".equals(key.getValue())) {
-                                if (withEntry.getValue() instanceof Yaml.Scalar) {
-                                    String repoUrl = ((Yaml.Scalar) withEntry.getValue()).getValue();
-                                    return KNOWN_PYTHON_TP_REGISTRIES.contains(repoUrl);
-                                }
-                            }
-                        }
-                        return false;
-                    });
-
-            if (hasPassword && isTrustedRegistry) {
+            Object step = getCursor().getParentTreeCursor().getValue();
+            if (step instanceof Yaml.Mapping && findManualCredentialInput((Yaml.Mapping) step) != null) {
                 return SearchResult.found(entry,
                         "This step sets up manual credentials for publishing. Use trusted publishing instead, which uses short-lived OIDC tokens.");
             }
-
             return entry;
         }
 
-        private Yaml.Mapping.Entry checkRubyGemsAction(Yaml.Mapping.Entry entry) {
-            Yaml.Mapping stepMapping = findParentStepMapping();
-            if (stepMapping == null) {
-                return entry;
+        /**
+         * The input that makes a step publish with manual credentials to a registry that supports trusted publishing.
+         * Each of these actions publishes to such a registry unless another one is given.
+         */
+        private @Nullable String findManualCredentialInput(Yaml.Mapping step) {
+            String action = null;
+            for (Yaml.Mapping.Entry stepEntry : step.getEntries()) {
+                if ("uses".equals(stepEntry.getKey().getValue())) {
+                    action = YamlHelper.getScalarValue(stepEntry.getValue());
+                }
+            }
+            if (action == null) {
+                return null;
             }
 
-            Yaml.Mapping withMapping = findWithMapping(stepMapping);
-            if (withMapping == null) {
-                return entry;
+            if (action.startsWith("pypa/gh-action-pypi-publish")) {
+                return isSet(step, "password") &&
+                        isRegistryIn(KNOWN_PYTHON_TP_REGISTRIES, step, "repository-url") &&
+                        isRegistryIn(KNOWN_PYTHON_TP_REGISTRIES, step, "repository_url") ? "password" : null;
             }
-
-            // Check if setup-trusted-publisher is explicitly false
-            boolean explicitlyDisabled = withMapping.getEntries().stream()
-                    .anyMatch(withEntry -> {
-                        if (withEntry.getKey() instanceof Yaml.Scalar) {
-                            Yaml.Scalar key = (Yaml.Scalar) withEntry.getKey();
-                            if ("setup-trusted-publisher".equals(key.getValue())) {
-                                if (withEntry.getValue() instanceof Yaml.Scalar) {
-                                    String value = ((Yaml.Scalar) withEntry.getValue()).getValue();
-                                    return "false".equals(value);
-                                }
-                            }
-                        }
-                        return false;
-                    });
-
-            if (explicitlyDisabled) {
-                return SearchResult.found(entry,
-                        "This step sets up manual credentials for publishing. Use trusted publishing instead, which uses short-lived OIDC tokens.");
+            if (action.startsWith("rubygems/release-gem")) {
+                return "false".equals(getInput(step, "setup-trusted-publisher")) ? "setup-trusted-publisher" : null;
             }
-
-            return entry;
+            if (action.startsWith("rubygems/configure-rubygems-credentials")) {
+                return isSet(step, "api-token") &&
+                        isRegistryIn(KNOWN_RUBY_TP_REGISTRIES, step, "gem-server") ? "api-token" : null;
+            }
+            if (action.startsWith("actions/setup-node")) {
+                return "true".equals(getInput(step, "always-auth")) &&
+                        isRegistryIn(KNOWN_NPM_TP_REGISTRIES, step, "registry-url") ? "always-auth" : null;
+            }
+            return null;
         }
 
-        private Yaml.Mapping.Entry checkRubyGemsCredentialsAction(Yaml.Mapping.Entry entry) {
-            Yaml.Mapping stepMapping = findParentStepMapping();
-            if (stepMapping == null) {
-                return entry;
-            }
-
-            Yaml.Mapping withMapping = findWithMapping(stepMapping);
-            if (withMapping == null) {
-                return entry;
-            }
-
-            // Check if it has api-token and gem-server for rubygems
-            boolean hasApiToken = withMapping.getEntries().stream()
-                    .anyMatch(withEntry -> {
-                        if (withEntry.getKey() instanceof Yaml.Scalar) {
-                            Yaml.Scalar key = (Yaml.Scalar) withEntry.getKey();
-                            return "api-token".equals(key.getValue());
-                        }
-                        return false;
-                    });
-
-            boolean isRubyGemsServer = withMapping.getEntries().stream()
-                    .anyMatch(withEntry -> {
-                        if (withEntry.getKey() instanceof Yaml.Scalar) {
-                            Yaml.Scalar key = (Yaml.Scalar) withEntry.getKey();
-                            if ("gem-server".equals(key.getValue())) {
-                                if (withEntry.getValue() instanceof Yaml.Scalar) {
-                                    String server = ((Yaml.Scalar) withEntry.getValue()).getValue();
-                                    return KNOWN_RUBY_TP_REGISTRIES.contains(server);
-                                }
-                            }
-                        }
-                        return false;
-                    });
-
-            if (hasApiToken && isRubyGemsServer) {
-                return SearchResult.found(entry,
-                        "This step sets up manual credentials for publishing. Use trusted publishing instead, which uses short-lived OIDC tokens.");
-            }
-
-            return entry;
+        private @Nullable String getInput(Yaml.Mapping step, String input) {
+            return YamlHelper.findNestedScalarValue(step, "with", input);
         }
 
-        private Yaml.Mapping.Entry checkSetupNodeAction(Yaml.Mapping.Entry entry) {
-            Yaml.Mapping stepMapping = findParentStepMapping();
-            if (stepMapping == null) {
-                return entry;
-            }
+        private boolean isSet(Yaml.Mapping step, String input) {
+            String value = getInput(step, input);
+            return value != null && !value.isEmpty();
+        }
 
-            Yaml.Mapping withMapping = findWithMapping(stepMapping);
-            if (withMapping == null) {
-                return entry;
-            }
-
-            // Check if it has registry-url for npmjs and always-auth is true
-            boolean isNpmRegistry = withMapping.getEntries().stream()
-                    .anyMatch(withEntry -> {
-                        if (withEntry.getKey() instanceof Yaml.Scalar) {
-                            Yaml.Scalar key = (Yaml.Scalar) withEntry.getKey();
-                            if ("registry-url".equals(key.getValue())) {
-                                if (withEntry.getValue() instanceof Yaml.Scalar) {
-                                    String registryUrl = ((Yaml.Scalar) withEntry.getValue()).getValue();
-                                    return KNOWN_NPM_TP_REGISTRIES.contains(registryUrl);
-                                }
-                            }
-                        }
-                        return false;
-                    });
-
-            boolean hasAlwaysAuth = withMapping.getEntries().stream()
-                    .anyMatch(withEntry -> {
-                        if (withEntry.getKey() instanceof Yaml.Scalar) {
-                            Yaml.Scalar key = (Yaml.Scalar) withEntry.getKey();
-                            if ("always-auth".equals(key.getValue())) {
-                                if (withEntry.getValue() instanceof Yaml.Scalar) {
-                                    String value = ((Yaml.Scalar) withEntry.getValue()).getValue();
-                                    return "true".equals(value);
-                                }
-                            }
-                        }
-                        return false;
-                    });
-
-            if (isNpmRegistry && hasAlwaysAuth) {
-                return SearchResult.found(entry,
-                        "This step sets up manual credentials for publishing. Use trusted publishing instead, which uses short-lived OIDC tokens.");
-            }
-
-            return entry;
+        private boolean isRegistryIn(Set<String> registries, Yaml.Mapping step, String input) {
+            String registry = getInput(step, input);
+            return registry == null || registries.contains(registry);
         }
 
         private Yaml.Mapping.Entry checkRunEntry(Yaml.Mapping.Entry entry) {
@@ -323,139 +184,33 @@ public class TrustedPublishing extends Recipe {
             return entry;
         }
 
-        private Yaml.Mapping findParentStepMapping() {
-            // Walk up cursor to find the step mapping that contains this 'uses' entry
-            Cursor current = getCursor();
-            while (current != null) {
-                Object value = current.getValue();
-                if (value instanceof Yaml.Mapping) {
-                    Yaml.Mapping mapping = (Yaml.Mapping) value;
-                    // Check if this mapping has both 'uses' and potentially 'with'
-                    boolean hasUses = mapping.getEntries().stream()
-                            .anyMatch(mapEntry -> {
-                                if (mapEntry.getKey() instanceof Yaml.Scalar) {
-                                    Yaml.Scalar key = (Yaml.Scalar) mapEntry.getKey();
-                                    return "uses".equals(key.getValue());
-                                }
-                                return false;
-                            });
-
-                    if (hasUses) {
-                        return mapping;
-                    }
-                }
-                current = current.getParent();
-            }
-            return null;
-        }
-
-        private Yaml.Mapping findWithMapping(Yaml.Mapping stepMapping) {
-            for (Yaml.Mapping.Entry stepEntry : stepMapping.getEntries()) {
-                if (stepEntry.getKey() instanceof Yaml.Scalar) {
-                    Yaml.Scalar key = (Yaml.Scalar) stepEntry.getKey();
-                    if ("with".equals(key.getValue()) && stepEntry.getValue() instanceof Yaml.Mapping) {
-                        return (Yaml.Mapping) stepEntry.getValue();
-                    }
-                }
-            }
-            return null;
-        }
-
-        private boolean isWithinProblematicAction() {
-            // Check if we're inside a 'with' mapping of a problematic action
-            Cursor current = getCursor();
-
-            // First, check if we're inside a 'with' mapping
-            while (current != null) {
-                Object value = current.getValue();
-                if (value instanceof Yaml.Mapping.Entry) {
-                    Yaml.Mapping.Entry parentEntry = (Yaml.Mapping.Entry) value;
-                    if (parentEntry.getKey() instanceof Yaml.Scalar) {
-                        Yaml.Scalar key = (Yaml.Scalar) parentEntry.getKey();
-                        if ("with".equals(key.getValue())) {
-                            // Now check if the parent step uses a problematic action
-                            return isProblematicActionStep(current);
-                        }
-                    }
-                }
-                current = current.getParent();
-            }
-            return false;
-        }
-
-        private boolean isProblematicActionStep(Cursor withCursor) {
-            // Go up to find the step mapping
-            Cursor stepCursor = withCursor.getParent();
-            while (stepCursor != null) {
-                Object value = stepCursor.getValue();
-                if (value instanceof Yaml.Mapping) {
-                    Yaml.Mapping stepMapping = (Yaml.Mapping) value;
-
-                    // Look for uses entry
-                    for (Yaml.Mapping.Entry stepEntry : stepMapping.getEntries()) {
-                        if (stepEntry.getKey() instanceof Yaml.Scalar) {
-                            Yaml.Scalar key = (Yaml.Scalar) stepEntry.getKey();
-                            if ("uses".equals(key.getValue()) && stepEntry.getValue() instanceof Yaml.Scalar) {
-                                String usesValue = ((Yaml.Scalar) stepEntry.getValue()).getValue();
-                                return usesValue.startsWith("pypa/gh-action-pypi-publish") ||
-                                        usesValue.startsWith("rubygems/release-gem") ||
-                                        usesValue.startsWith("rubygems/configure-rubygems-credentials") ||
-                                        usesValue.startsWith("actions/setup-node");
-                            }
-                        }
-                    }
-                }
-                stepCursor = stepCursor.getParent();
-            }
-            return false;
-        }
-
         private Yaml.Mapping.Entry checkWithEntry(Yaml.Mapping.Entry entry) {
-            if (!(entry.getKey() instanceof Yaml.Scalar)) {
+            Cursor with = getCursor().getParentTreeCursor().getParentTreeCursor();
+            if (!(with.getValue() instanceof Yaml.Mapping.Entry) ||
+                    !"with".equals(((Yaml.Mapping.Entry) with.getValue()).getKey().getValue())) {
                 return entry;
             }
 
-            Yaml.Scalar key = (Yaml.Scalar) entry.getKey();
-            String keyValue = key.getValue();
-
-            // Check for problematic keys
-            if ("password".equals(keyValue) ||
-                    "setup-trusted-publisher".equals(keyValue) ||
-                    "always-auth".equals(keyValue) ||
-                    "api-token".equals(keyValue)) {
-
-                // Verify the value indicates manual credentials
-                if (entry.getValue() instanceof Yaml.Scalar) {
-                    String value = ((Yaml.Scalar) entry.getValue()).getValue();
-
-                    // Flag password entries
-                    if ("password".equals(keyValue)) {
-                        return SearchResult.found(entry,
-                                "This step uses a password. A registry that supports trusted publishing doesn't need one.");
-                    }
-
-                    // Flag setup-trusted-publisher: false
-                    if ("setup-trusted-publisher".equals(keyValue) && "false".equals(value)) {
-                        return SearchResult.found(entry,
-                                "This turns off trusted publishing, so the step needs manual credentials.");
-                    }
-
-                    // Flag always-auth: true for npm
-                    if ("always-auth".equals(keyValue) && "true".equals(value)) {
-                        return SearchResult.found(entry,
-                                "`always-auth` sends the npm token with every request. " +
-                                        "A registry that supports trusted publishing doesn't need a token.");
-                    }
-
-                    // Flag api-token entries
-                    if ("api-token".equals(keyValue)) {
-                        return SearchResult.found(entry,
-                                "This step uses an API token. A registry that supports trusted publishing doesn't need one.");
-                    }
-                }
+            String input = findManualCredentialInput(with.getParentTreeCursor().getValue());
+            if (input == null || !input.equals(entry.getKey().getValue())) {
+                return entry;
             }
 
-            return entry;
+            switch (input) {
+                case "password":
+                    return SearchResult.found(entry,
+                            "This step uses a password. PyPI supports trusted publishing, which doesn't need one.");
+                case "api-token":
+                    return SearchResult.found(entry,
+                            "This step uses an API token. RubyGems supports trusted publishing, which doesn't need one.");
+                case "always-auth":
+                    return SearchResult.found(entry,
+                            "`always-auth` sends the npm token with every request. " +
+                                    "The npm registry supports trusted publishing, which doesn't need a token.");
+                default:
+                    return SearchResult.found(entry,
+                            "This turns off trusted publishing, so the step needs manual credentials.");
+            }
         }
     }
 }

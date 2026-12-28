@@ -56,7 +56,7 @@ class TrustedPublishingTest implements RewriteTest {
                   steps:
                     - ~~(This step sets up manual credentials for publishing. Use trusted publishing instead, which uses short-lived OIDC tokens.)~~>uses: pypa/gh-action-pypi-publish@v1.5.0
                       with:
-                        ~~(This step uses a password. A registry that supports trusted publishing doesn't need one.)~~>password: ${{ secrets.PYPI_API_TOKEN }}
+                        ~~(This step uses a password. PyPI supports trusted publishing, which doesn't need one.)~~>password: ${{ secrets.PYPI_API_TOKEN }}
                         repository-url: https://upload.pypi.org/legacy/
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
@@ -122,7 +122,7 @@ class TrustedPublishingTest implements RewriteTest {
                     - ~~(This step sets up manual credentials for publishing. Use trusted publishing instead, which uses short-lived OIDC tokens.)~~>uses: actions/setup-node@v3
                       with:
                         registry-url: https://registry.npmjs.org
-                        ~~(`always-auth` sends the npm token with every request. A registry that supports trusted publishing doesn't need a token.)~~>always-auth: true
+                        ~~(`always-auth` sends the npm token with every request. The npm registry supports trusted publishing, which doesn't need a token.)~~>always-auth: true
                     - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: npm publish
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
@@ -184,6 +184,49 @@ class TrustedPublishingTest implements RewriteTest {
                     - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: cargo publish --token ${{ secrets.CARGO_TOKEN }}
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldFlagDefaultRegistries() {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: pypa/gh-action-pypi-publish@release/v1
+                      with:
+                        password: ${{ secrets.PYPI_API_TOKEN }}
+                    - uses: rubygems/configure-rubygems-credentials@v1
+                      with:
+                        api-token: ${{ secrets.RUBYGEMS_API_TOKEN }}
+                    - uses: actions/setup-node@v4
+                      with:
+                        registry-url: https://registry.npmjs.org/
+                        always-auth: true
+              """,
+            """
+              on: push
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - ~~(This step sets up manual credentials for publishing. Use trusted publishing instead, which uses short-lived OIDC tokens.)~~>uses: pypa/gh-action-pypi-publish@release/v1
+                      with:
+                        ~~(This step uses a password. PyPI supports trusted publishing, which doesn't need one.)~~>password: ${{ secrets.PYPI_API_TOKEN }}
+                    - ~~(This step sets up manual credentials for publishing. Use trusted publishing instead, which uses short-lived OIDC tokens.)~~>uses: rubygems/configure-rubygems-credentials@v1
+                      with:
+                        ~~(This step uses an API token. RubyGems supports trusted publishing, which doesn't need one.)~~>api-token: ${{ secrets.RUBYGEMS_API_TOKEN }}
+                    - ~~(This step sets up manual credentials for publishing. Use trusted publishing instead, which uses short-lived OIDC tokens.)~~>uses: actions/setup-node@v4
+                      with:
+                        registry-url: https://registry.npmjs.org/
+                        ~~(`always-auth` sends the npm token with every request. The npm registry supports trusted publishing, which doesn't need a token.)~~>always-auth: true
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
         );
     }
@@ -266,6 +309,34 @@ class TrustedPublishingTest implements RewriteTest {
                       command: npm run dev
                   """,
                 sourceSpecs -> sourceSpecs.path("docker-compose.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagRegistriesWithoutTrustedPublishing() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: pypa/gh-action-pypi-publish@release/v1
+                          with:
+                            password: ${{ secrets.ARTIFACTORY_TOKEN }}
+                            repository-url: https://example.jfrog.io/artifactory/api/pypi/pypi-local
+                        - uses: rubygems/configure-rubygems-credentials@v1
+                          with:
+                            api-token: ${{ secrets.GITHUB_TOKEN }}
+                            gem-server: https://rubygems.pkg.github.com/octocat
+                        - uses: actions/setup-node@v4
+                          with:
+                            registry-url: https://npm.pkg.github.com
+                            always-auth: true
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
               )
             );
         }

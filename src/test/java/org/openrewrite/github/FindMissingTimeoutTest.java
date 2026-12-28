@@ -139,4 +139,22 @@ class FindMissingTimeoutTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void jobCallsReusableWorkflow() {
+        rewriteRun(
+          //language=yaml
+          yaml(
+            """
+              on: push
+              jobs:
+                build:
+                  uses: my-org/workflows/.github/workflows/build.yml@v1
+                  with:
+                    java-version: 21
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/build.yml")
+          )
+        );
+    }
 }
