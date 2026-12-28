@@ -121,9 +121,8 @@ class FindMissingTimeoutTest implements RewriteTest {
     }
 
     @Test
-    void stepHasTimeout() {
+    void oneStepHasTimeout() {
         rewriteRun(
-          //language=yaml
           yaml(
             """
               jobs:
@@ -135,7 +134,70 @@ class FindMissingTimeoutTest implements RewriteTest {
                     - name: Run a one-line script
                       run: echo Hello, world!
               """,
-            spec -> spec.path(".github/workflows/build.yml")
+            """
+              jobs:
+                ~~(This job has no timeout. Set `timeout-minutes` so that it can't hang.)~~>build:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/checkout@v2
+                      timeout-minutes: 10
+                    - name: Run a one-line script
+                      run: echo Hello, world!
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/build.yml")
+          )
+        );
+    }
+
+    @Test
+    void everyStepHasTimeout() {
+        rewriteRun(
+          yaml(
+            """
+              jobs:
+                build:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/checkout@v2
+                      timeout-minutes: 10
+                    - name: Run a one-line script
+                      run: echo Hello, world!
+                      timeout-minutes: 5
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/build.yml")
+          )
+        );
+    }
+
+    @Test
+    void timeoutBelongsToSomethingElse() {
+        rewriteRun(
+          yaml(
+            """
+              jobs:
+                build:
+                  runs-on: ubuntu-latest
+                  strategy:
+                    matrix:
+                      timeout-minutes: [5, 10]
+                  steps:
+                    - uses: my-org/wait-for-deployment@v1
+                      with:
+                        timeout-minutes: 10
+              """,
+            """
+              jobs:
+                ~~(This job has no timeout. Set `timeout-minutes` so that it can't hang.)~~>build:
+                  runs-on: ubuntu-latest
+                  strategy:
+                    matrix:
+                      timeout-minutes: [5, 10]
+                  steps:
+                    - uses: my-org/wait-for-deployment@v1
+                      with:
+                        timeout-minutes: 10
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/build.yml")
           )
         );
     }
