@@ -17,6 +17,7 @@ package org.openrewrite.github.security;
 
 import lombok.EqualsAndHashCode;
 import lombok.Value;
+import org.openrewrite.Cursor;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
@@ -30,6 +31,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -76,6 +78,7 @@ public class CachePoisoning extends Recipe {
 
                 // First pass: determine if this is a publishing workflow
                 analyzeWorkflow(document);
+                hasPublisherAction = usesPublisherAction(document);
 
                 // Second pass: if it's a publishing workflow, look for cache usage
                 if (isPublishingWorkflow || hasPublisherAction) {
@@ -95,8 +98,6 @@ public class CachePoisoning extends Recipe {
 
                             if ("on".equals(key)) {
                                 isPublishingWorkflow = isPublishingTrigger(entry.getValue());
-                            } else if ("jobs".equals(key)) {
-                                hasPublisherAction = hasPublisherActions(entry.getValue());
                             }
                         }
                     }
@@ -166,56 +167,26 @@ public class CachePoisoning extends Recipe {
                 return false;
             }
 
-            private boolean hasPublisherActions(Yaml.Block jobsValue) {
-                if (jobsValue instanceof Yaml.Mapping) {
-                    Yaml.Mapping jobsMapping = (Yaml.Mapping) jobsValue;
-                    for (Yaml.Mapping.Entry jobEntry : jobsMapping.getEntries()) {
-                        if (jobEntry.getValue() instanceof Yaml.Mapping) {
-                            Yaml.Mapping jobMapping = (Yaml.Mapping) jobEntry.getValue();
-                            if (jobHasPublisherAction(jobMapping)) {
-                                return true;
-                            }
-                        }
-                    }
-                }
-                return false;
-            }
-
-            private boolean jobHasPublisherAction(Yaml.Mapping jobMapping) {
-                for (Yaml.Mapping.Entry entry : jobMapping.getEntries()) {
-                    if (entry.getKey() instanceof Yaml.Scalar && "steps".equals(((Yaml.Scalar) entry.getKey()).getValue())) {
-                        if (entry.getValue() instanceof Yaml.Sequence) {
-                            Yaml.Sequence stepsSequence = (Yaml.Sequence) entry.getValue();
-                            for (Yaml.Sequence.Entry stepEntry : stepsSequence.getEntries()) {
-                                if (stepEntry.getBlock() instanceof Yaml.Mapping) {
-                                    Yaml.Mapping stepMapping = (Yaml.Mapping) stepEntry.getBlock();
-                                    if (stepUsesPublisherAction(stepMapping)) {
-                                        return true;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                return false;
-            }
-
-            private boolean stepUsesPublisherAction(Yaml.Mapping stepMapping) {
-                for (Yaml.Mapping.Entry entry : stepMapping.getEntries()) {
-                    if ("uses".equals(entry.getKey().getValue())) {
-                        String uses = YamlHelper.getScalarValue(entry.getValue());
+            private boolean usesPublisherAction(Yaml.Document document) {
+                return new YamlIsoVisitor<AtomicBoolean>() {
+                    @Override
+                    public Yaml.Mapping.Entry visitMappingEntry(Yaml.Mapping.Entry entry, AtomicBoolean found) {
+                        String uses = "uses".equals(entry.getKey().getValue()) ? YamlHelper.getScalarValue(entry.getValue()) : null;
                         if (uses != null) {
                             String actionName = extractActionName(uses);
-                            return PUBLISHER_ACTIONS.contains(actionName) &&
-                                    (!"docker/build-push-action".equals(actionName) || pushesImage(stepMapping, uses));
+                            if (PUBLISHER_ACTIONS.contains(actionName) &&
+                                    (!"docker/build-push-action".equals(actionName) || pushesImage(getCursor()))) {
+                                found.set(true);
+                            }
                         }
+                        return super.visitMappingEntry(entry, found);
                     }
-                }
-                return false;
+                }.reduce(document, new AtomicBoolean()).get();
             }
 
             // Before v2, `push` was on by default
-            private boolean pushesImage(Yaml.Mapping step, String uses) {
+            private boolean pushesImage(Cursor uses) {
+                Yaml.Mapping step = uses.getParentTreeCursor().getValue();
                 String outputs = YamlHelper.findNestedScalarValue(step, "with", "outputs");
                 return isOn(step, "push", isOlderThan(2, uses)) ||
                         outputs != null && (outputs.contains("type=registry") || outputs.contains("push=true"));
@@ -256,9 +227,9 @@ public class CachePoisoning extends Recipe {
                     case "actions/setup-node":
                         // Since v5, a `packageManager` in `package.json` turns the cache on as well
                         return isSet(step, "cache") ||
-                                !isOlderThan(5, uses) && isOn(step, "package-manager-cache", true);
+                                !isOlderThan(5, getCursor()) && isOn(step, "package-manager-cache", true);
                     case "actions/setup-go":
-                        return isOn(step, "cache", !isOlderThan(4, uses));
+                        return isOn(step, "cache", !isOlderThan(4, getCursor()));
                     case "actions/setup-dotnet":
                         return isOn(step, "cache", false);
                     case "actions-rust-lang/setup-rust-toolchain":
@@ -268,7 +239,7 @@ public class CachePoisoning extends Recipe {
                         // The default was `false` before v5. Since then it is `auto`, which v10 turns off for releases.
                         String enableCache = YamlHelper.findNestedScalarValue(step, "with", "enable-cache");
                         return enableCache == null || "auto".equals(enableCache) ?
-                                isOlderThan(10, uses) && !isOlderThan(5, uses) :
+                                isOlderThan(10, getCursor()) && !isOlderThan(5, getCursor()) :
                                 !"false".equals(enableCache);
                     case "ruby/setup-ruby":
                         return isOn(step, "bundler-cache", false);
@@ -311,10 +282,11 @@ public class CachePoisoning extends Recipe {
             /**
              * Whether an action is known to be older than a major version, from its tag or from the comment after its SHA.
              */
-            private boolean isOlderThan(int majorVersion, String uses) {
-                String ref = uses.substring(uses.indexOf('@') + 1);
+            private boolean isOlderThan(int majorVersion, Cursor uses) {
+                String action = YamlHelper.getScalarValue(((Yaml.Mapping.Entry) uses.getValue()).getValue());
+                String ref = action == null ? "" : action.substring(action.indexOf('@') + 1);
                 if (SHA_PATTERN.matcher(ref).matches()) {
-                    ref = YamlHelper.getTrailingComment(getCursor()).replaceFirst("^\\s*#\\s*", "");
+                    ref = YamlHelper.getTrailingComment(uses).replaceFirst("^\\s*#\\s*", "");
                 }
                 Matcher matcher = MAJOR_VERSION_PATTERN.matcher(ref);
                 return matcher.find() && Integer.parseInt(matcher.group(1)) < majorVersion;
