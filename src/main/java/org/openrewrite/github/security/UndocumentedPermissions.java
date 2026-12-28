@@ -35,9 +35,8 @@ public class UndocumentedPermissions extends Recipe {
 
     String displayName = "Document permissions usage";
 
-    String description = "Add documentation comments for permissions blocks in GitHub Actions workflows. " +
-                "Documenting permissions helps reviewers understand why specific permissions " +
-                "are needed and ensures security-conscious development practices. " +
+    String description = "Find permissions in GitHub Actions workflows that have no comment saying why they are needed. " +
+                "Such a comment helps reviewers check that a workflow has only the access it needs. " +
                 "Based on [zizmor's undocumented-permissions audit](https://github.com/woodruffw/zizmor/blob/main/crates/zizmor/src/audit/undocumented_permissions.rs).";
 
     @Override
