@@ -65,6 +65,10 @@ public class TrustedPublishing extends Recipe {
     private static final Pattern DRY_RUN_PATTERN =
             Pattern.compile("\\s--dry-run(=true)?(?![^\\s\"')])|\\b(cargo|yarn)\\s.*\\s-n(?![^\\s\"')])");
 
+    // Quoted text comes first, because a `#` in it doesn't start a comment
+    private static final Pattern QUOTED_OR_COMMENT_PATTERN =
+            Pattern.compile("(\"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+\"|'[^']*+')|(?<!\\S)#.*");
+
     private static final Pattern EXPRESSION_PATTERN = Pattern.compile("\\$\\{\\{.*?}}", Pattern.DOTALL);
     private static final Pattern LONG_LIVED_SECRET_PATTERN =
             Pattern.compile("\\$\\{\\{[^}]*\\bsecrets\\.(?!GITHUB_TOKEN\\b)");
@@ -190,9 +194,10 @@ public class TrustedPublishing extends Recipe {
         private boolean publishes(Yaml.Scalar run) {
             String script = EXPRESSION_PATTERN.matcher(run.getValue()).replaceAll("");
             if (run.getStyle() != Yaml.Scalar.Style.LITERAL) {
-                script = script.replace('\n', ' ');
+                // Only a blank line separates two commands here
+                script = script.replaceAll("\n(?!\\s*\n)", " ");
             }
-            script = script.replaceAll("(?m)(^|\\s)#.*$", "").replaceAll("\\\\\r?\n", " ");
+            script = QUOTED_OR_COMMENT_PATTERN.matcher(script).replaceAll("$1").replaceAll("\\\\\r?\n", " ");
 
             for (String command : script.split("[\n;|]|&&")) {
                 if (!DRY_RUN_PATTERN.matcher(command).find()) {
@@ -227,10 +232,19 @@ public class TrustedPublishing extends Recipe {
          * The permission alone doesn't prove that a step uses trusted publishing, because npm needs it for provenance too.
          */
         private boolean usesLongLivedSecret(Yaml.Mapping step) {
-            Yaml.Mapping env = YamlHelper.findMappingWithKey(step, "env");
-            return isLongLivedSecret(YamlHelper.findScalarValue(step, "run")) ||
-                    env != null && env.getEntries().stream()
-                            .anyMatch(entry -> isLongLivedSecret(YamlHelper.getScalarValue(entry.getValue())));
+            if (isLongLivedSecret(YamlHelper.findScalarValue(step, "run"))) {
+                return true;
+            }
+            // A step also sees the variables of its job and of the workflow
+            Iterator<Object> mappings = getCursor().getPath(Yaml.Mapping.class::isInstance);
+            while (mappings.hasNext()) {
+                Yaml.Mapping env = YamlHelper.findMappingWithKey((Yaml.Mapping) mappings.next(), "env");
+                if (env != null && env.getEntries().stream()
+                        .anyMatch(entry -> isLongLivedSecret(YamlHelper.getScalarValue(entry.getValue())))) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private boolean isLongLivedSecret(@Nullable String value) {

@@ -344,6 +344,131 @@ class TrustedPublishingTest implements RewriteTest {
         );
     }
 
+    @Test
+    void shouldFlagPublishAfterHashInQuotes() {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              jobs:
+                publish:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - run: |
+                        git commit -am "Release #${{ github.run_number }}" && npm publish
+                    - run: |
+                        echo 'Upload #1'; twine upload dist/*
+                    - run: |
+                        npm ci # don't "npm publish" here
+                        # npm publish
+              """,
+            """
+              on: push
+              jobs:
+                publish:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: |
+                        git commit -am "Release #${{ github.run_number }}" && npm publish
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: |
+                        echo 'Upload #1'; twine upload dist/*
+                    - run: |
+                        npm ci # don't "npm publish" here
+                        # npm publish
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldFlagPublishAfterDryRunInFoldedScript() {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              jobs:
+                publish:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - run: >
+                        npm publish
+                        --dry-run
+
+                        npm publish
+                    - run: >
+                        npm publish
+                        --dry-run
+
+                        npm pack
+              """,
+            """
+              on: push
+              jobs:
+                publish:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: >
+                        npm publish
+                        --dry-run
+
+                        npm publish
+                    - run: >
+                        npm publish
+                        --dry-run
+
+                        npm pack
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldFlagSecretsOfJobOrWorkflowWithIdTokenPermission() {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              permissions:
+                id-token: write
+              jobs:
+                npm:
+                  runs-on: ubuntu-latest
+                  env:
+                    NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+                  steps:
+                    - run: npm publish --provenance
+                other:
+                  runs-on: ubuntu-latest
+                  env:
+                    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  steps:
+                    - run: npm publish
+              """,
+            """
+              on: push
+              permissions:
+                id-token: write
+              jobs:
+                npm:
+                  runs-on: ubuntu-latest
+                  env:
+                    NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+                  steps:
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: npm publish --provenance
+                other:
+                  runs-on: ubuntu-latest
+                  env:
+                    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  steps:
+                    - run: npm publish
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
