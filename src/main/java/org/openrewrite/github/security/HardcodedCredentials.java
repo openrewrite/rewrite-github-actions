@@ -27,13 +27,15 @@ import org.openrewrite.yaml.JsonPathMatcher;
 import org.openrewrite.yaml.YamlIsoVisitor;
 import org.openrewrite.yaml.tree.Yaml;
 
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Value
 @EqualsAndHashCode(callSuper = false)
 public class HardcodedCredentials extends Recipe {
 
-    private static final Pattern GITHUB_EXPRESSION_PATTERN = Pattern.compile("\\$\\{\\{.*?\\}\\}");
+    private static final Pattern GITHUB_EXPRESSION_PATTERN = Pattern.compile("\\$\\{\\{.*?\\}\\}", Pattern.DOTALL);
+    private static final Pattern LETTER_OR_DIGIT = Pattern.compile("[\\p{L}\\p{N}]");
 
     String displayName = "Find hardcoded container credentials";
 
@@ -62,8 +64,10 @@ public class HardcodedCredentials extends Recipe {
                 String passwordValue = getPasswordValue(mappingEntry);
                 if (passwordValue != null && isHardcodedPassword(passwordValue)) {
                     return SearchResult.found(mappingEntry,
-                            "This password is hardcoded in the workflow. " +
-                                    "Read it from a secret, such as `${{ secrets.REGISTRY_PASSWORD }}`.");
+                            (GITHUB_EXPRESSION_PATTERN.matcher(passwordValue).find() ?
+                                    "Part of this password is hardcoded in the workflow. Read all of it" :
+                                    "This password is hardcoded in the workflow. Read it") +
+                                    " from a secret, such as `${{ secrets.REGISTRY_PASSWORD }}`.");
                 }
             }
 
@@ -78,8 +82,9 @@ public class HardcodedCredentials extends Recipe {
         }
 
         private boolean isHardcodedPassword(String passwordValue) {
-            // If the password doesn't contain GitHub expression syntax, it's hardcoded
-            return !GITHUB_EXPRESSION_PATTERN.matcher(passwordValue).find();
+            Matcher expressions = GITHUB_EXPRESSION_PATTERN.matcher(passwordValue);
+            // Punctuation between expressions, as in `${{ secrets.USER }}:${{ secrets.TOKEN }}`, gives nothing away
+            return !expressions.find() || LETTER_OR_DIGIT.matcher(expressions.replaceAll("")).find();
         }
     }
 }

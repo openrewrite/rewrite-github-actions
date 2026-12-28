@@ -16,6 +16,8 @@
 package org.openrewrite.github.security;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
@@ -571,6 +573,124 @@ class CachePoisoningTest implements RewriteTest {
                   cache-mode: read
                   steps:
                     - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: actions/setup-go@v5
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldNotFlagDockerBuildThatPushesNothing() {
+        rewriteRun(
+          yaml(
+            """
+              on: pull_request
+              jobs:
+                build:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/setup-go@v5
+                    - uses: docker/build-push-action@v6
+                      with:
+                        push: false
+                        tags: myorg/myapp:test
+                    - uses: docker/build-push-action@v6
+                      with:
+                        load: true
+                    - uses: docker/build-push-action@v6
+                      with:
+                        outputs: type=local,dest=out
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+          )
+        );
+    }
+
+    @CsvSource(delimiter = '|', textBlock = """
+      v6 | push: ${{ github.event_name != 'pull_request' }}
+      v6 | outputs: type=registry
+      v6 | outputs: type=image,push-by-digest=true,name-canonical=true,push=true
+      v1 | repository: myorg/myapp
+      """, quoteCharacter = '"')
+    @ParameterizedTest
+    void shouldFlagDockerBuildThatMayPush(String version, String input) {
+        rewriteRun(
+          yaml(
+            """
+              on: pull_request
+              jobs:
+                build:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/setup-go@v5
+                    - uses: docker/build-push-action@%s
+                      with:
+                        %s
+              """.formatted(version, input),
+            """
+              on: pull_request
+              jobs:
+                build:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: actions/setup-go@v5
+                    - uses: docker/build-push-action@%s
+                      with:
+                        %s
+              """.formatted(version, input),
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldReadVersionFromCommentOfDockerStep() {
+        rewriteRun(
+          yaml(
+            """
+              on: pull_request
+              jobs:
+                build:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/setup-go@v5
+                    - uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
+                      with:
+                        tags: myorg/myapp:test
+                    - uses: slackapi/slack-github-action@485a9d42d3a73031f12ec201c457e2162c45d02d # v1.25.0
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldFlagOldDockerActionThatPushesByDefault() {
+        rewriteRun(
+          yaml(
+            """
+              on: pull_request
+              jobs:
+                build:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - uses: actions/setup-go@v5
+                    - uses: docker/build-push-action@92e71463491f2d026a477188b8ad3a0fdd9d672c # v1.1.0
+                      with:
+                        repository: myorg/myapp
+                    - run: echo done
+              """,
+            """
+              on: pull_request
+              jobs:
+                build:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - ~~(This step can restore a poisoned cache, and its contents could end up in what this workflow publishes. Turn off caching for this step.)~~>uses: actions/setup-go@v5
+                    - uses: docker/build-push-action@92e71463491f2d026a477188b8ad3a0fdd9d672c # v1.1.0
+                      with:
+                        repository: myorg/myapp
+                    - run: echo done
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )

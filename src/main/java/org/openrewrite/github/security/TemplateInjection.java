@@ -28,11 +28,8 @@ import org.openrewrite.yaml.JsonPathMatcher;
 import org.openrewrite.yaml.YamlIsoVisitor;
 import org.openrewrite.yaml.tree.Yaml;
 
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -40,25 +37,25 @@ import java.util.regex.Pattern;
 @EqualsAndHashCode(callSuper = false)
 public class TemplateInjection extends Recipe {
 
-    // User-controllable contexts that can lead to injection vulnerabilities
-    private static final Set<String> DANGEROUS_CONTEXTS = new HashSet<>(Arrays.asList(
-            "github.event.pull_request.title",
-            "github.event.pull_request.body",
-            "github.event.pull_request.head.ref",
-            "github.event.pull_request.head.label",
-            "github.event.pull_request.head.repo.default_branch",
-            "github.event.pull_request.base.ref",
-            "github.event.issue.title",
-            "github.event.issue.body",
-            "github.event.comment.body",
-            "github.event.review.body",
-            "github.event.pages[0].page_name",
-            "github.event.commits[0].message",
-            "github.event.head_commit.message",
-            "github.event.commits[0].author.name",
-            "github.event.commits[0].author.email",
-            "github.head_ref"
-    ));
+    private static final String INDEX = "(?:\\[\\d+]|\\.\\*)";
+
+    /**
+     * User-controllable contexts that can lead to injection vulnerabilities, from
+     * <a href="https://securitylab.github.com/resources/github-actions-untrusted-input">GitHub's list of untrusted input</a>
+     * and <a href="https://github.com/github/codeql/blob/main/actions/ql/lib/ext/config/untrusted_event_properties.json">the one in CodeQL</a>.
+     */
+    private static final Pattern DANGEROUS_CONTEXT = Pattern.compile("github\\.(?:head_ref|event\\.(?:" + String.join("|",
+            "(?:answer|comment|discussion|issue|pull_request|review)\\.body",
+            "(?:discussion|issue|pull_request)\\.title",
+            "changes\\.(?:body|title|head\\.ref)\\.from",
+            "(?:commits" + INDEX + "|(?:merge_group\\.|workflow_run\\.)?head_commit)\\.(?:message|(?:author|committer)\\.(?:email|name))",
+            "merge_group\\.head_ref",
+            "pages" + INDEX + "\\.(?:page_name|title)",
+            "pull_request\\.base\\.ref",
+            "pull_request\\.head\\.(?:label|ref|repo\\.(?:default_branch|description|homepage))",
+            "workflow\\.path",
+            "workflow_run\\.(?:display_title|head_branch|head_repository\\.description|path|pull_requests" + INDEX + "\\.head\\.ref)"
+    ) + "))(?![\\w-])");
 
     // Stands for a dangerous context found inside a larger expression
     private static final String COMPLEX_EXPRESSION = "complex expression";
@@ -198,16 +195,9 @@ public class TemplateInjection extends Recipe {
             while (matcher.find()) {
                 String expression = matcher.group(1).trim();
 
-                // Check for complex expressions containing dangerous contexts first
-                if (isComplexExpression(expression) && containsDangerousContextInExpression(expression)) {
-                    return COMPLEX_EXPRESSION;
-                }
-
-                // Check for directly dangerous contexts
-                for (String dangerousContext : DANGEROUS_CONTEXTS) {
-                    if (expression.contains(dangerousContext)) {
-                        return dangerousContext;
-                    }
+                Matcher contextMatcher = DANGEROUS_CONTEXT.matcher(expression);
+                if (contextMatcher.find()) {
+                    return isComplexExpression(expression) ? COMPLEX_EXPRESSION : contextMatcher.group();
                 }
 
                 // Check for steps outputs (which may contain user input)
@@ -224,17 +214,5 @@ public class TemplateInjection extends Recipe {
             // Consider it complex if it contains function calls or multiple contexts
             return expression.contains("(") && expression.contains(")");
         }
-
-        private boolean containsDangerousContextInExpression(String expression) {
-            // Check for function calls or complex expressions that might contain dangerous contexts
-            for (String dangerousContext : DANGEROUS_CONTEXTS) {
-                if (expression.contains(dangerousContext)) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
     }
 }

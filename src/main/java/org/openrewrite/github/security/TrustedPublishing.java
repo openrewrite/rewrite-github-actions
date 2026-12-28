@@ -26,6 +26,7 @@ import org.openrewrite.yaml.tree.Yaml;
 
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -59,6 +60,18 @@ public class TrustedPublishing extends Recipe {
             Pattern.compile("(?s)hatch\\s+(.+\\s+)?publish"),
             Pattern.compile("(?s)pdm\\s+(.+\\s+)?publish")
     };
+
+    // `-n` means something else to `hatch`
+    private static final Pattern DRY_RUN_PATTERN =
+            Pattern.compile("\\s--dry-run(=true)?(?![^\\s\"')])|\\b(cargo|yarn)\\s.*\\s-n(?![^\\s\"')])");
+
+    // Quoted text comes first, because a `#` in it doesn't start a comment
+    private static final Pattern QUOTED_OR_COMMENT_PATTERN =
+            Pattern.compile("(\"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+\"|'[^']*+')|(?<!\\S)#.*");
+
+    private static final Pattern EXPRESSION_PATTERN = Pattern.compile("\\$\\{\\{.*?}}", Pattern.DOTALL);
+    private static final Pattern LONG_LIVED_SECRET_PATTERN =
+            Pattern.compile("\\$\\{\\{[^}]*\\bsecrets\\.(?!GITHUB_TOKEN\\b)");
 
     String displayName = "Find manual credentials instead of trusted publishing";
 
@@ -168,20 +181,74 @@ public class TrustedPublishing extends Recipe {
         }
 
         private Yaml.Mapping.Entry checkRunEntry(Yaml.Mapping.Entry entry) {
-            if (!(entry.getValue() instanceof Yaml.Scalar)) {
-                return entry;
-            }
-
-            String runCommand = ((Yaml.Scalar) entry.getValue()).getValue();
-
-            for (Pattern pattern : MANUAL_PUBLISH_PATTERNS) {
-                if (pattern.matcher(runCommand).find()) {
-                    return SearchResult.found(entry,
-                            "If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.");
-                }
+            if (entry.getValue() instanceof Yaml.Scalar &&
+                    publishes((Yaml.Scalar) entry.getValue()) &&
+                    (!hasIdTokenPermission() || usesLongLivedSecret(getCursor().getParentTreeCursor().getValue()))) {
+                return SearchResult.found(entry,
+                        "If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.");
             }
 
             return entry;
+        }
+
+        private boolean publishes(Yaml.Scalar run) {
+            String script = EXPRESSION_PATTERN.matcher(run.getValue()).replaceAll("");
+            if (run.getStyle() != Yaml.Scalar.Style.LITERAL) {
+                // Only a blank line separates two commands here
+                script = script.replaceAll("\n(?!\\s*\n)", " ");
+            }
+            script = QUOTED_OR_COMMENT_PATTERN.matcher(script).replaceAll("$1").replaceAll("\\\\\r?\n", " ");
+
+            for (String command : script.split("[\n;|]|&&")) {
+                if (!DRY_RUN_PATTERN.matcher(command).find()) {
+                    for (Pattern pattern : MANUAL_PUBLISH_PATTERNS) {
+                        if (pattern.matcher(command).find()) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        /**
+         * Trusted publishing needs this permission. The permissions of a job replace those of the workflow.
+         */
+        private boolean hasIdTokenPermission() {
+            Iterator<Object> mappings = getCursor().getPath(Yaml.Mapping.class::isInstance);
+            while (mappings.hasNext()) {
+                for (Yaml.Mapping.Entry entry : ((Yaml.Mapping) mappings.next()).getEntries()) {
+                    if ("permissions".equals(entry.getKey().getValue())) {
+                        return entry.getValue() instanceof Yaml.Mapping ?
+                                "write".equals(YamlHelper.findScalarValue((Yaml.Mapping) entry.getValue(), "id-token")) :
+                                "write-all".equals(YamlHelper.getScalarValue(entry.getValue()));
+                    }
+                }
+            }
+            return false;
+        }
+
+        /**
+         * The permission alone doesn't prove that a step uses trusted publishing, because npm needs it for provenance too.
+         */
+        private boolean usesLongLivedSecret(Yaml.Mapping step) {
+            if (isLongLivedSecret(YamlHelper.findScalarValue(step, "run"))) {
+                return true;
+            }
+            // A step also sees the variables of its job and of the workflow
+            Iterator<Object> mappings = getCursor().getPath(Yaml.Mapping.class::isInstance);
+            while (mappings.hasNext()) {
+                Yaml.Mapping env = YamlHelper.findMappingWithKey((Yaml.Mapping) mappings.next(), "env");
+                if (env != null && env.getEntries().stream()
+                        .anyMatch(entry -> isLongLivedSecret(YamlHelper.getScalarValue(entry.getValue())))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private boolean isLongLivedSecret(@Nullable String value) {
+            return value != null && LONG_LIVED_SECRET_PATTERN.matcher(value).find();
         }
 
         private Yaml.Mapping.Entry checkWithEntry(Yaml.Mapping.Entry entry) {

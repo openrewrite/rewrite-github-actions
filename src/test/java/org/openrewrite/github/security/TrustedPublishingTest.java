@@ -231,6 +231,244 @@ class TrustedPublishingTest implements RewriteTest {
         );
     }
 
+    @Test
+    void shouldFlagCommandsThatAreNotAlwaysDryRuns() {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              jobs:
+                publish:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - run: |
+                        npm publish --dry-run
+                        npm publish
+                    - run: cargo publish --dry-run && cargo publish
+                    - run: npm publish --dry-run=false
+                    - run: 'npm publish # --dry-run'
+                    - run: npm publish ${{ inputs.dry-run && '--dry-run' || '' }}
+                    - run: hatch publish -n
+              """,
+            """
+              on: push
+              jobs:
+                publish:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: |
+                        npm publish --dry-run
+                        npm publish
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: cargo publish --dry-run && cargo publish
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: npm publish --dry-run=false
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: 'npm publish # --dry-run'
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: npm publish ${{ inputs.dry-run && '--dry-run' || '' }}
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: hatch publish -n
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldFlagJobThatDropsIdTokenPermission() {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              permissions:
+                id-token: write
+              jobs:
+                publish:
+                  runs-on: ubuntu-latest
+                  permissions:
+                    contents: read
+                  steps:
+                    - run: npm publish
+              """,
+            """
+              on: push
+              permissions:
+                id-token: write
+              jobs:
+                publish:
+                  runs-on: ubuntu-latest
+                  permissions:
+                    contents: read
+                  steps:
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: npm publish
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldFlagSecretsInJobWithIdTokenPermission() {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              permissions:
+                id-token: write
+              jobs:
+                publish:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - run: npm publish --provenance
+                      env:
+                        NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+                    - run: cargo publish --token ${{ secrets.CARGO_TOKEN }}
+                    - uses: pypa/gh-action-pypi-publish@release/v1
+                      with:
+                        password: ${{ secrets.PYPI_API_TOKEN }}
+              """,
+            """
+              on: push
+              permissions:
+                id-token: write
+              jobs:
+                publish:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: npm publish --provenance
+                      env:
+                        NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: cargo publish --token ${{ secrets.CARGO_TOKEN }}
+                    - ~~(This step sets up manual credentials for publishing. Use trusted publishing instead, which uses short-lived OIDC tokens.)~~>uses: pypa/gh-action-pypi-publish@release/v1
+                      with:
+                        ~~(This step uses a password. PyPI supports trusted publishing, which doesn't need one.)~~>password: ${{ secrets.PYPI_API_TOKEN }}
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldFlagPublishAfterHashInQuotes() {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              jobs:
+                publish:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - run: |
+                        git commit -am "Release #${{ github.run_number }}" && npm publish
+                    - run: |
+                        echo 'Upload #1'; twine upload dist/*
+                    - run: |
+                        npm ci # don't "npm publish" here
+                        # npm publish
+              """,
+            """
+              on: push
+              jobs:
+                publish:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: |
+                        git commit -am "Release #${{ github.run_number }}" && npm publish
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: |
+                        echo 'Upload #1'; twine upload dist/*
+                    - run: |
+                        npm ci # don't "npm publish" here
+                        # npm publish
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldFlagPublishAfterDryRunInFoldedScript() {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              jobs:
+                publish:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - run: >
+                        npm publish
+                        --dry-run
+
+                        npm publish
+                    - run: >
+                        npm publish
+                        --dry-run
+
+                        npm pack
+              """,
+            """
+              on: push
+              jobs:
+                publish:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: >
+                        npm publish
+                        --dry-run
+
+                        npm publish
+                    - run: >
+                        npm publish
+                        --dry-run
+
+                        npm pack
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
+          )
+        );
+    }
+
+    @Test
+    void shouldFlagSecretsOfJobOrWorkflowWithIdTokenPermission() {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              permissions:
+                id-token: write
+              jobs:
+                npm:
+                  runs-on: ubuntu-latest
+                  env:
+                    NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+                  steps:
+                    - run: npm publish --provenance
+                other:
+                  runs-on: ubuntu-latest
+                  env:
+                    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  steps:
+                    - run: npm publish
+              """,
+            """
+              on: push
+              permissions:
+                id-token: write
+              jobs:
+                npm:
+                  runs-on: ubuntu-latest
+                  env:
+                    NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+                  steps:
+                    - ~~(If this publishes with a long-lived token, switch to trusted publishing, which uses short-lived OIDC tokens.)~~>run: npm publish --provenance
+                other:
+                  runs-on: ubuntu-latest
+                  env:
+                    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  steps:
+                    - run: npm publish
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -337,6 +575,72 @@ class TrustedPublishingTest implements RewriteTest {
                             always-auth: true
                   """,
                 sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagDryRuns() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    publish:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - run: npm publish --dry-run
+                        - run: cargo publish -n
+                        - run: (cd core && cargo publish --dry-run)
+                        - run: yarn npm publish -n --access public
+                        - run: pnpm publish --dry-run=true --tag ${{ github.ref_name == 'main' && 'latest' || 'next' }}
+                        - run: |
+                            npm ci
+                            npm publish --access public \\
+                              --dry-run 2>&1 | tee publish.log
+                        - run: >
+                            uv publish
+                            --dry-run
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagPublishCommandsWithIdTokenPermission() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  permissions:
+                    id-token: write
+                  jobs:
+                    npm:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - run: npm publish
+                        - run: npm publish
+                          env:
+                            NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                    cargo:
+                      runs-on: ubuntu-latest
+                      permissions:
+                        contents: read
+                        id-token: write
+                      steps:
+                        - uses: rust-lang/crates-io-auth-action@v1
+                          id: auth
+                        - run: cargo publish
+                          env:
+                            CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+                    python:
+                      runs-on: ubuntu-latest
+                      permissions: write-all
+                      steps:
+                        - run: uv publish
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/publish.yml")
               )
             );
         }

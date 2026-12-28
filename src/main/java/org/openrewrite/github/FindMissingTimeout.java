@@ -23,7 +23,6 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.marker.SearchResult;
 import org.openrewrite.yaml.JsonPathMatcher;
 import org.openrewrite.yaml.YamlIsoVisitor;
-import org.openrewrite.yaml.search.FindKey;
 import org.openrewrite.yaml.tree.Yaml;
 
 public class FindMissingTimeout extends Recipe {
@@ -40,8 +39,9 @@ public class FindMissingTimeout extends Recipe {
             public Yaml.Mapping.Entry visitMappingEntry(Yaml.Mapping.Entry entry, ExecutionContext ctx) {
                 Yaml.Mapping.Entry job = super.visitMappingEntry(entry, ctx);
                 if (new JsonPathMatcher("$.jobs.*").matches(getCursor()) &&
+                        !hasKey(job.getValue(), "timeout-minutes") &&
                         !callsReusableWorkflow(job) &&
-                        FindKey.find(job, "$..timeout-minutes").isEmpty()) {
+                        !everyStepHasTimeout(job)) {
                     return SearchResult.found(job, "This job has no timeout. Set `timeout-minutes` so that it can't hang.");
                 }
                 return job;
@@ -49,9 +49,22 @@ public class FindMissingTimeout extends Recipe {
 
             // GitHub doesn't allow `timeout-minutes` on such a job
             private boolean callsReusableWorkflow(Yaml.Mapping.Entry job) {
+                return hasKey(job.getValue(), "uses");
+            }
+
+            private boolean everyStepHasTimeout(Yaml.Mapping.Entry job) {
                 return job.getValue() instanceof Yaml.Mapping &&
                         ((Yaml.Mapping) job.getValue()).getEntries().stream()
-                                .anyMatch(entry -> "uses".equals(entry.getKey().getValue()));
+                                .anyMatch(entry -> "steps".equals(entry.getKey().getValue()) &&
+                                        entry.getValue() instanceof Yaml.Sequence &&
+                                        ((Yaml.Sequence) entry.getValue()).getEntries().stream()
+                                                .allMatch(step -> hasKey(step.getBlock(), "timeout-minutes")));
+            }
+
+            private boolean hasKey(Yaml.Block block, String key) {
+                return block instanceof Yaml.Mapping &&
+                        ((Yaml.Mapping) block).getEntries().stream()
+                                .anyMatch(entry -> key.equals(entry.getKey().getValue()));
             }
         });
     }

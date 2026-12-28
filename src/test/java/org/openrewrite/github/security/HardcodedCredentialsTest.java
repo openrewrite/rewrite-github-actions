@@ -160,6 +160,53 @@ class HardcodedCredentialsTest implements RewriteTest {
         );
     }
 
+    @Test
+    void shouldDetectPartlyHardcodedPassword() {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  container:
+                    image: my-registry/image:latest
+                    credentials:
+                      username: user
+                      password: hunter2-${{ github.run_id }}
+                  services:
+                    redis:
+                      image: redis:latest
+                      credentials:
+                        username: redis-user
+                        password: ${{ secrets.REDIS_PASSWORD }}hunter2
+                  steps:
+                    - run: echo "test"
+              """,
+            """
+              on: push
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  container:
+                    image: my-registry/image:latest
+                    credentials:
+                      username: user
+                      ~~(Part of this password is hardcoded in the workflow. Read all of it from a secret, such as `${{ secrets.REGISTRY_PASSWORD }}`.)~~>password: hunter2-${{ github.run_id }}
+                  services:
+                    redis:
+                      image: redis:latest
+                      credentials:
+                        username: redis-user
+                        ~~(Part of this password is hardcoded in the workflow. Read all of it from a secret, such as `${{ secrets.REGISTRY_PASSWORD }}`.)~~>password: ${{ secrets.REDIS_PASSWORD }}hunter2
+                  steps:
+                    - run: echo "test"
+              """,
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -278,6 +325,37 @@ class HardcodedCredentialsTest implements RewriteTest {
                         - uses: my-org/start-database@v1
                           with:
                             password: postgres
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagPasswordsWithoutHardcodedText() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      container:
+                        image: my-registry/image:latest
+                        credentials:
+                          username: user
+                          password: ${{ secrets.TOKEN_NAME }}:${{ secrets.TOKEN }}
+                      services:
+                        redis:
+                          image: redis:latest
+                          credentials:
+                            username: redis-user
+                            password: >-
+                              ${{
+                                secrets.REDIS_PASSWORD
+                              }}
+                      steps:
+                        - run: echo "test"
                   """,
                 sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
               )

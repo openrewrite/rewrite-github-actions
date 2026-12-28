@@ -17,6 +17,8 @@ package org.openrewrite.github.security;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
@@ -296,6 +298,80 @@ class TemplateInjectionTest implements RewriteTest {
         );
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+      "github.head_ref",
+      "github.event.answer.body",
+      "github.event.changes.body.from",
+      "github.event.changes.head.ref.from",
+      "github.event.changes.title.from",
+      "github.event.comment.body",
+      "github.event.commits[0].author.email",
+      "github.event.commits[0].author.name",
+      "github.event.commits[1].message",
+      "github.event.commits[1].committer.email",
+      "github.event.commits[1].committer.name",
+      "github.event.commits.*.message",
+      "github.event.discussion.body",
+      "github.event.discussion.title",
+      "github.event.head_commit.author.email",
+      "github.event.head_commit.author.name",
+      "github.event.head_commit.committer.email",
+      "github.event.head_commit.committer.name",
+      "github.event.head_commit.message",
+      "github.event.issue.body",
+      "github.event.issue.title",
+      "github.event.merge_group.head_commit.author.name",
+      "github.event.merge_group.head_commit.message",
+      "github.event.merge_group.head_ref",
+      "github.event.pages[0].page_name",
+      "github.event.pages.*.page_name",
+      "github.event.pages[0].title",
+      "github.event.pull_request.base.ref",
+      "github.event.pull_request.body",
+      "github.event.pull_request.head.label",
+      "github.event.pull_request.head.ref",
+      "github.event.pull_request.head.repo.default_branch",
+      "github.event.pull_request.head.repo.description",
+      "github.event.pull_request.head.repo.homepage",
+      "github.event.pull_request.title",
+      "github.event.review.body",
+      "github.event.workflow.path",
+      "github.event.workflow_run.display_title",
+      "github.event.workflow_run.head_branch",
+      "github.event.workflow_run.head_commit.author.email",
+      "github.event.workflow_run.head_commit.author.name",
+      "github.event.workflow_run.head_commit.committer.email",
+      "github.event.workflow_run.head_commit.committer.name",
+      "github.event.workflow_run.head_commit.message",
+      "github.event.workflow_run.head_repository.description",
+      "github.event.workflow_run.path",
+      "github.event.workflow_run.pull_requests[0].head.ref"
+    })
+    void shouldFlagEveryContextThatUsersControl(String context) {
+        rewriteRun(
+          yaml(
+            """
+              on: push
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - run: echo "${{ %s }}"
+              """.formatted(context),
+            """
+              on: push
+              jobs:
+                test:
+                  runs-on: ubuntu-latest
+                  steps:
+                    - ~~(`%s` comes from the user and is pasted into this command, so it can run arbitrary code. Pass it through an environment variable instead.)~~>run: echo "${{ %s }}"
+              """.formatted(context, context),
+            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -397,6 +473,27 @@ class TemplateInjectionTest implements RewriteTest {
                         - uses: cardinalby/js-eval-action@v1
                           with:
                             expression: 1 + 1
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagEventPropertiesWithFixedFormat() {
+            rewriteRun(
+              yaml(
+                """
+                  on: [pull_request, workflow_run]
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - run: echo "${{ github.event.pull_request.number }} ${{ github.event.pull_request.head.sha }}"
+                        - run: echo "${{ github.event.pull_request.head.repo.full_name }} ${{ github.event.pull_request.user.login }}"
+                        - run: echo "${{ github.event.workflow_run.id }} ${{ github.event.workflow_run.head_sha }}"
+                        - run: echo "${{ github.event.workflow_run.conclusion }} ${{ github.event.head_commit.id }}"
+                        - run: echo "${{ github.event.comment.id }} ${{ github.event.issue.number }} ${{ github.event.commits[0].id }}"
                   """,
                 sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
               )
