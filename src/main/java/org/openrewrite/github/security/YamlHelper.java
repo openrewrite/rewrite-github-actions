@@ -47,7 +47,7 @@ final class YamlHelper {
      * @param key The key to look for
      * @return The Yaml.Mapping if found, null otherwise
      */
-    private static Yaml.@Nullable Mapping findMappingWithKey(Yaml.Mapping mapping, String key) {
+    public static Yaml.@Nullable Mapping findMappingWithKey(Yaml.Mapping mapping, String key) {
         for (Yaml.Mapping.Entry entry : mapping.getEntries()) {
             if (key.equals(entry.getKey().getValue()) && entry.getValue() instanceof Yaml.Mapping) {
                 return (Yaml.Mapping) entry.getValue();
