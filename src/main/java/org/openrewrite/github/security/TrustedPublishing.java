@@ -20,6 +20,7 @@ import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.github.IsGitHubActionsFile;
+import org.openrewrite.internal.StringUtils;
 import org.openrewrite.marker.SearchResult;
 import org.openrewrite.yaml.YamlIsoVisitor;
 import org.openrewrite.yaml.tree.Yaml;
@@ -172,7 +173,7 @@ public class TrustedPublishing extends Recipe {
 
         private boolean isSet(Yaml.Mapping step, String input) {
             String value = getInput(step, input);
-            return value != null && !value.isEmpty();
+            return StringUtils.isNotEmpty(value);
         }
 
         private boolean isRegistryIn(Set<String> registries, Yaml.Mapping step, String input) {
