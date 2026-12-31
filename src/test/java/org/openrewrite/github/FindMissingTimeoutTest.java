@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -101,26 +102,6 @@ class FindMissingTimeoutTest implements RewriteTest {
     }
 
     @Test
-    void jobHasTimeout() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  timeout-minutes: 10
-                  steps:
-                    - uses: actions/checkout@v2
-                    - name: Run a one-line script
-                      run: echo Hello, world!
-              """,
-            spec -> spec.path(".github/workflows/build.yml")
-          )
-        );
-    }
-
-    @Test
     void oneStepHasTimeout() {
         rewriteRun(
           yaml(
@@ -143,26 +124,6 @@ class FindMissingTimeoutTest implements RewriteTest {
                       timeout-minutes: 10
                     - name: Run a one-line script
                       run: echo Hello, world!
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/build.yml")
-          )
-        );
-    }
-
-    @Test
-    void everyStepHasTimeout() {
-        rewriteRun(
-          yaml(
-            """
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v2
-                      timeout-minutes: 10
-                    - name: Run a one-line script
-                      run: echo Hello, world!
-                      timeout-minutes: 5
               """,
             sourceSpecs -> sourceSpecs.path(".github/workflows/build.yml")
           )
@@ -202,21 +163,65 @@ class FindMissingTimeoutTest implements RewriteTest {
         );
     }
 
-    @Test
-    void jobCallsReusableWorkflow() {
-        rewriteRun(
-          //language=yaml
-          yaml(
-            """
-              on: push
-              jobs:
-                build:
-                  uses: my-org/workflows/.github/workflows/build.yml@v1
-                  with:
-                    java-version: 21
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/build.yml")
-          )
-        );
+    @Nested
+    class NoChange {
+
+        @Test
+        void jobHasTimeout() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  jobs:
+                    build:
+                      runs-on: ubuntu-latest
+                      timeout-minutes: 10
+                      steps:
+                        - uses: actions/checkout@v2
+                        - name: Run a one-line script
+                          run: echo Hello, world!
+                  """,
+                spec -> spec.path(".github/workflows/build.yml")
+              )
+            );
+        }
+
+        @Test
+        void everyStepHasTimeout() {
+            rewriteRun(
+              yaml(
+                """
+                  jobs:
+                    build:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v2
+                          timeout-minutes: 10
+                        - name: Run a one-line script
+                          run: echo Hello, world!
+                          timeout-minutes: 5
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/build.yml")
+              )
+            );
+        }
+
+        @Test
+        void jobCallsReusableWorkflow() {
+            rewriteRun(
+              //language=yaml
+              yaml(
+                """
+                  on: push
+                  jobs:
+                    build:
+                      uses: my-org/workflows/.github/workflows/build.yml@v1
+                      with:
+                        java-version: 21
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/build.yml")
+              )
+            );
+        }
     }
 }

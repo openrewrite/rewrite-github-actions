@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github.security;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -95,49 +96,6 @@ class UndocumentedPermissionsTest implements RewriteTest {
     }
 
     @Test
-    void shouldNotFlagDocumentedPermissions() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              # Required to publish packages to GitHub Packages
-              permissions:
-                contents: write
-                packages: read
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagDocumentedJobPermissions() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  # Needed to write test results
-                  permissions:
-                    contents: write
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
     void shouldFlagMultipleUndocumentedPermissions() {
         rewriteRun(
           yaml(
@@ -178,82 +136,6 @@ class UndocumentedPermissionsTest implements RewriteTest {
                   # This job needs write access for deployment
                   permissions:
                     contents: write
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagNonPermissionsFields() {
-        rewriteRun(
-          yaml(
-            """
-              name: Test Workflow
-              on: push
-              env:
-                SOME_VAR: value
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldIgnorePermissionsInNonWorkflowFiles() {
-        rewriteRun(
-          yaml(
-            """
-              some_config:
-                permissions:
-                  read: true
-              """,
-            sourceSpecs -> sourceSpecs.path("config.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagPermissionsWithTheirOwnComments() {
-        rewriteRun(
-          yaml(
-            """
-              on: push
-              permissions:
-                contents: write  # Needed to create releases
-                # Needed to read existing package metadata
-                packages: read
-                issues: write    # Needed to create issue comments
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagCommentOnThePermissionsLine() {
-        rewriteRun(
-          yaml(
-            """
-              on: push
-              permissions: # Needed to create releases
-                contents: write
-                packages: read
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
                   steps:
                     - uses: actions/checkout@v4
               """,
@@ -324,45 +206,168 @@ class UndocumentedPermissionsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void shouldNotFlagPermissionsThatNeedNoExplanation() {
-        rewriteRun(
-          yaml(
-            """
-              on: push
-              permissions: {}
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  permissions:
-                    contents: read
-                    packages: none
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void shouldNotFlagInputNamedPermissions() {
-        rewriteRun(
-          yaml(
-            """
-              on:
-                workflow_call:
-                  inputs:
+        @Test
+        void shouldNotFlagDocumentedPermissions() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  # Required to publish packages to GitHub Packages
+                  permissions:
+                    contents: write
+                    packages: read
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagDocumentedJobPermissions() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      # Needed to write test results
+                      permissions:
+                        contents: write
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagNonPermissionsFields() {
+            rewriteRun(
+              yaml(
+                """
+                  name: Test Workflow
+                  on: push
+                  env:
+                    SOME_VAR: value
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldIgnorePermissionsInNonWorkflowFiles() {
+            rewriteRun(
+              yaml(
+                """
+                  some_config:
                     permissions:
-                      type: string
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
+                      read: true
+                  """,
+                sourceSpecs -> sourceSpecs.path("config.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagPermissionsWithTheirOwnComments() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  permissions:
+                    contents: write  # Needed to create releases
+                    # Needed to read existing package metadata
+                    packages: read
+                    issues: write    # Needed to create issue comments
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagCommentOnThePermissionsLine() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  permissions: # Needed to create releases
+                    contents: write
+                    packages: read
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagPermissionsThatNeedNoExplanation() {
+            rewriteRun(
+              yaml(
+                """
+                  on: push
+                  permissions: {}
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      permissions:
+                        contents: read
+                        packages: none
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagInputNamedPermissions() {
+            rewriteRun(
+              yaml(
+                """
+                  on:
+                    workflow_call:
+                      inputs:
+                        permissions:
+                          type: string
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
     }
 }

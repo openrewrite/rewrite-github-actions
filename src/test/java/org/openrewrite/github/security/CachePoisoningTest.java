@@ -15,6 +15,7 @@
  */
 package org.openrewrite.github.security;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -244,54 +245,6 @@ class CachePoisoningTest implements RewriteTest {
     }
 
     @Test
-    void shouldNotFlagCacheInNonPublishingWorkflow() {
-        rewriteRun(
-          yaml(
-            """
-              on:
-                push:
-                  branches: [main]
-                pull_request:
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-                    - uses: actions/cache@v4
-                      with:
-                        path: ~/.cargo
-                        key: cargo-${{ hashFiles('Cargo.lock') }}
-                    - uses: actions/setup-node@v4
-                      with:
-                        cache: npm
-                    - run: npm test
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFlagNonCacheActions() {
-        rewriteRun(
-          yaml(
-            """
-              on: release
-              jobs:
-                publish:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/checkout@v4
-                    - uses: actions/download-artifact@v4
-                    - run: echo "Building release"
-                    - uses: softprops/action-gh-release@v1
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
     void shouldHandleComplexWorkflowStructure() {
         rewriteRun(
           yaml(
@@ -408,76 +361,6 @@ class CachePoisoningTest implements RewriteTest {
     }
 
     @Test
-    void shouldNotFlagStepsThatUseNoCache() {
-        rewriteRun(
-          yaml(
-            """
-              on: release
-              jobs:
-                test:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/cache@v4
-                      with:
-                        path: ~/.cargo
-                        key: cargo
-                        lookup-only: true
-                    - uses: actions/setup-java@v4
-                      with:
-                        distribution: temurin
-                        java-version: 21
-                    - uses: actions/setup-go@v5
-                      with:
-                        cache: false
-                    - uses: actions/setup-go@v3
-                    - uses: astral-sh/setup-uv@v4
-                    - uses: astral-sh/setup-uv@v10
-                    - uses: actions/setup-node@v4
-                      with:
-                        node-version: 22
-                    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-                    - uses: actions/setup-node@v6
-                      with:
-                        package-manager-cache: false
-                    - uses: actions/setup-python@v5
-                    - uses: actions/setup-dotnet@v4
-                    - uses: astral-sh/setup-uv@v6
-                      with:
-                        enable-cache: false
-                    - uses: Swatinem/rust-cache@v2
-                      with:
-                        lookup-only: true
-                    - uses: ruby/setup-ruby@v1
-                      with:
-                        ruby-version: 3.4
-                    - uses: PyO3/maturin-action@v1
-                    - uses: mlugg/setup-zig@v2
-                      with:
-                        use-cache: false
-                    - uses: oven-sh/setup-bun@v2
-                      with:
-                        no-cache: true
-                    - uses: DeterminateSystems/magic-nix-cache-action@v13
-                      with:
-                        use-gha-cache: false
-                    - uses: graalvm/setup-graalvm@v1
-                    - uses: gradle/actions/setup-gradle@v4
-                      with:
-                        cache-disabled: true
-                    - uses: docker/setup-buildx-action@v3
-                    - uses: actions-rust-lang/setup-rust-toolchain@v1
-                      with:
-                        cache: false
-                    - uses: jdx/mise-action@v2
-                      with:
-                        cache: false
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
     void shouldFlagStepsThatCacheByDefaultOrByInput() {
         rewriteRun(
           yaml(
@@ -579,33 +462,6 @@ class CachePoisoningTest implements RewriteTest {
         );
     }
 
-    @Test
-    void shouldNotFlagDockerBuildThatPushesNothing() {
-        rewriteRun(
-          yaml(
-            """
-              on: pull_request
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/setup-go@v5
-                    - uses: docker/build-push-action@v6
-                      with:
-                        push: false
-                        tags: myorg/myapp:test
-                    - uses: docker/build-push-action@v6
-                      with:
-                        load: true
-                    - uses: docker/build-push-action@v6
-                      with:
-                        outputs: type=local,dest=out
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
     @CsvSource(delimiter = '|', textBlock = """
       v6 | push: ${{ github.event_name != 'pull_request' }}
       v6 | outputs: type=registry
@@ -644,27 +500,6 @@ class CachePoisoningTest implements RewriteTest {
     }
 
     @Test
-    void shouldReadVersionFromCommentOfDockerStep() {
-        rewriteRun(
-          yaml(
-            """
-              on: pull_request
-              jobs:
-                build:
-                  runs-on: ubuntu-latest
-                  steps:
-                    - uses: actions/setup-go@v5
-                    - uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
-                      with:
-                        tags: myorg/myapp:test
-                    - uses: slackapi/slack-github-action@485a9d42d3a73031f12ec201c457e2162c45d02d # v1.25.0
-              """,
-            sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
-          )
-        );
-    }
-
-    @Test
     void shouldFlagOldDockerActionThatPushesByDefault() {
         rewriteRun(
           yaml(
@@ -695,5 +530,175 @@ class CachePoisoningTest implements RewriteTest {
             sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void shouldNotFlagCacheInNonPublishingWorkflow() {
+            rewriteRun(
+              yaml(
+                """
+                  on:
+                    push:
+                      branches: [main]
+                    pull_request:
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                        - uses: actions/cache@v4
+                          with:
+                            path: ~/.cargo
+                            key: cargo-${{ hashFiles('Cargo.lock') }}
+                        - uses: actions/setup-node@v4
+                          with:
+                            cache: npm
+                        - run: npm test
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagNonCacheActions() {
+            rewriteRun(
+              yaml(
+                """
+                  on: release
+                  jobs:
+                    publish:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/checkout@v4
+                        - uses: actions/download-artifact@v4
+                        - run: echo "Building release"
+                        - uses: softprops/action-gh-release@v1
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagStepsThatUseNoCache() {
+            rewriteRun(
+              yaml(
+                """
+                  on: release
+                  jobs:
+                    test:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/cache@v4
+                          with:
+                            path: ~/.cargo
+                            key: cargo
+                            lookup-only: true
+                        - uses: actions/setup-java@v4
+                          with:
+                            distribution: temurin
+                            java-version: 21
+                        - uses: actions/setup-go@v5
+                          with:
+                            cache: false
+                        - uses: actions/setup-go@v3
+                        - uses: astral-sh/setup-uv@v4
+                        - uses: astral-sh/setup-uv@v10
+                        - uses: actions/setup-node@v4
+                          with:
+                            node-version: 22
+                        - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+                        - uses: actions/setup-node@v6
+                          with:
+                            package-manager-cache: false
+                        - uses: actions/setup-python@v5
+                        - uses: actions/setup-dotnet@v4
+                        - uses: astral-sh/setup-uv@v6
+                          with:
+                            enable-cache: false
+                        - uses: Swatinem/rust-cache@v2
+                          with:
+                            lookup-only: true
+                        - uses: ruby/setup-ruby@v1
+                          with:
+                            ruby-version: 3.4
+                        - uses: PyO3/maturin-action@v1
+                        - uses: mlugg/setup-zig@v2
+                          with:
+                            use-cache: false
+                        - uses: oven-sh/setup-bun@v2
+                          with:
+                            no-cache: true
+                        - uses: DeterminateSystems/magic-nix-cache-action@v13
+                          with:
+                            use-gha-cache: false
+                        - uses: graalvm/setup-graalvm@v1
+                        - uses: gradle/actions/setup-gradle@v4
+                          with:
+                            cache-disabled: true
+                        - uses: docker/setup-buildx-action@v3
+                        - uses: actions-rust-lang/setup-rust-toolchain@v1
+                          with:
+                            cache: false
+                        - uses: jdx/mise-action@v2
+                          with:
+                            cache: false
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFlagDockerBuildThatPushesNothing() {
+            rewriteRun(
+              yaml(
+                """
+                  on: pull_request
+                  jobs:
+                    build:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/setup-go@v5
+                        - uses: docker/build-push-action@v6
+                          with:
+                            push: false
+                            tags: myorg/myapp:test
+                        - uses: docker/build-push-action@v6
+                          with:
+                            load: true
+                        - uses: docker/build-push-action@v6
+                          with:
+                            outputs: type=local,dest=out
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
+
+        @Test
+        void shouldReadVersionFromCommentOfDockerStep() {
+            rewriteRun(
+              yaml(
+                """
+                  on: pull_request
+                  jobs:
+                    build:
+                      runs-on: ubuntu-latest
+                      steps:
+                        - uses: actions/setup-go@v5
+                        - uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
+                          with:
+                            tags: myorg/myapp:test
+                        - uses: slackapi/slack-github-action@485a9d42d3a73031f12ec201c457e2162c45d02d # v1.25.0
+                  """,
+                sourceSpecs -> sourceSpecs.path(".github/workflows/test.yml")
+              )
+            );
+        }
     }
 }

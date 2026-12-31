@@ -17,12 +17,9 @@ package org.openrewrite.github.security;
 
 import lombok.EqualsAndHashCode;
 import lombok.Value;
-import org.openrewrite.Cursor;
-import org.openrewrite.ExecutionContext;
-import org.openrewrite.Preconditions;
-import org.openrewrite.Recipe;
-import org.openrewrite.TreeVisitor;
+import org.openrewrite.*;
 import org.openrewrite.github.IsGitHubActionsWorkflow;
+import org.openrewrite.internal.StringUtils;
 import org.openrewrite.marker.SearchResult;
 import org.openrewrite.yaml.YamlIsoVisitor;
 import org.openrewrite.yaml.tree.Yaml;
@@ -266,7 +263,7 @@ public class CachePoisoning extends Recipe {
 
             private boolean isSet(Yaml.Mapping step, String input) {
                 String value = YamlHelper.findNestedScalarValue(step, "with", input);
-                return value != null && !value.isEmpty();
+                return StringUtils.isNotEmpty(value);
             }
 
             private boolean isTrue(Yaml.Mapping step, String input) {
